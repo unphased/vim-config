@@ -464,45 +464,7 @@ pi() {
 		return $?
 	fi
 
-	if [ "${PI_CRW_DISABLED:-0}" = "1" ]; then
-		command pi "$@"
-		return $?
-	fi
-
-	# Explicit endpoint/key pairs always win, which allows one launch to target
-	# any CRW host without changing shell configuration.
-	if [ -n "${CRW_API_URL:-}" ] && [ -n "${CRW_API_KEY:-}" ]; then
-		command pi "$@"
-		return $?
-	fi
-
-	# Prefer NAS CRW over Tailscale. Skip the default health check for an
-	# explicit URL; only the child Pi and its subagents inherit the key.
-	local crw_key crw_api_url crw_local_env
-	crw_api_url="${CRW_API_URL:-http://slu-nas-eos:3000}"
-	if { [ -n "${CRW_API_URL:-}" ] || curl -fsS --connect-timeout 1 --max-time 2 \
-		"${crw_api_url%/}/health" -o /dev/null 2>/dev/null; } \
-		&& crw_key="$(ssh -o BatchMode=yes -o RequestTTY=no -o ConnectTimeout=2 \
-			nas "awk -F= '\$1 == \"CRW_API_KEY\" { print \$2 }' /opt/crw-stack/.env || sudo -n awk -F= '\$1 == \"CRW_API_KEY\" { print \$2 }' /opt/crw-stack/.env" \
-			2>/dev/null)" && [ -n "$crw_key" ]; then
-		CRW_API_URL="$crw_api_url" CRW_API_KEY="$crw_key" command pi "$@"
-		return $?
-	fi
-
-	# If the default NAS is unavailable, keep using the Mac stack when healthy.
-	crw_local_env="$HOME/Library/Application Support/crw/stack/.env"
-	if [ -z "${CRW_API_URL:-}" ] && [ -f "$crw_local_env" ] \
-		&& curl -fsS --connect-timeout 1 --max-time 2 http://127.0.0.1:3210/health \
-			-o /dev/null 2>/dev/null; then
-		crw_key="$(awk -F= '$1 == "CRW_API_KEY" { sub(/^[^=]*=/, ""); print; exit }' \
-			"$crw_local_env")"
-		if [ -n "$crw_key" ]; then
-			CRW_API_URL=http://127.0.0.1:3210 CRW_API_KEY="$crw_key" command pi "$@"
-			return $?
-		fi
-	fi
-
-	printf '%s\n' 'No CRW backend available; starting Pi anyway.' >&2
+	# remote-research selects CRW for each request; don't pin it at launch.
 	command pi "$@"
 }
 
