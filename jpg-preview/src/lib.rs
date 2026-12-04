@@ -7,6 +7,9 @@ mod arw;
 mod cli;
 mod lf;
 
+#[cfg(feature = "pdf-spike")]
+pub mod pdf;
+
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use fast_image_resize as fir;

@@ -26,6 +26,10 @@ revisiting an unchanged PDF skips conversion. These disposable previews can be
 deleted to reclaim space. Preloading skips PDFs, and conversion failures are not
 cached. The Rust timing row excludes PDF conversion.
 
+An opt-in [embedded Hayro PDF spike](PDF-SPIKE.md) tests page-selectable rendering
+in the shared library without Poppler. Run `make -C jpg-preview test-pdf-spike`
+from the repository root. It is not yet enabled in lf or dfdu.
+
 Build on each machine running lf (Rust 1.93+). The binary can also be installed
 as `jpg-preview` on PATH. Root `make all` builds it; `make test` runs its tests.
 With lf installed and the release binary built, run the isolated real-LF PTY
