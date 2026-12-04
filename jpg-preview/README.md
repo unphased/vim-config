@@ -6,6 +6,14 @@ placeholders, terminal-response queries, temporary JPEGs, persistent image cache
 or background preloading on lf's image path. The executable keeps its original
 `jpg-preview` name for compatibility.
 
+**Production policy:** encode lossless PNG with **Fast compression + Paeth
+prediction**, upload once for the current content/version, then let the terminal
+resize/reposition resident pixels with placement commands. Geometry-only changes
+in our lf/dfdu integrations must not trigger image resampling, PNG encoding or
+pixel retransmission. Frontend scaling quality is independent of this policy.
+The [transport spike conclusions](../spikes/image-transport/README.md#conclusions-and-rollout-decision)
+explain what is already implemented and what remains unmeasured beyond Herdr.
+
 ```sh
 make -C ~/.vim/jpg-preview
 ~/.vim/jpg-preview/target/release/jpg-preview photo.ARW 40 20 60 1
@@ -57,6 +65,12 @@ large RAW pixel data is neither scanned nor loaded. Reads are bounded before
 decoder construction. Image ID remains 424242 so the existing lf cleaner works.
 
 ## Library
+
+**Do not call `render` for every resize/redraw.** It is a full-upload convenience
+function and encodes a fresh pixel-upload stream on each call. A persistent
+frontend should call `upload_image` for new content, retain the image ID, and use
+`place_image` for geometry changes. Our dfdu integration follows that split; the lf CLI uses
+resident receipts to reuse the upload across helper invocations.
 
 The `jpg_preview` Rust library exposes `is_supported_image(path)` for
 case-insensitive extension detection (not content validation), and

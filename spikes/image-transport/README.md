@@ -1,5 +1,54 @@
 # Image transport spike: encode once, upload once, place many
 
+## Conclusions and rollout decision
+
+**Keep the existing Fast/Paeth PNG encoder and placement-only resizing.** Our
+lf/dfdu integrations already use that shared encoder and reuse terminal-resident
+pixels for geometry changes. This spike validated those choices, rather than
+introducing a new production encoder. No multithreaded encoder or
+compression-policy switch is needed.
+
+The intended contract is:
+
+```text
+new image/page/version → decode/rasterize → encode PNG once → upload once
+same resident content → resize/move/hide/show → placement metadata only
+```
+
+Resizing must not repeatedly resample, re-encode, or upload the source pixels.
+Scaling/antialiasing quality in the terminal frontend is a separate problem and
+is not a reason to reintroduce backend resizing on every geometry change.
+New content, eviction, reset or a lost terminal can legitimately need an upload.
+
+What the evidence establishes:
+
+| Layer | Conclusion | Status |
+| --- | --- | --- |
+| Shared image encoder | Fast/Paeth is a good baseline; keep it | Already the production source default |
+| lf | Warm redraw/resize/move reuses uploaded pixels | Real-LF PTY regression tests pass |
+| dfdu fork | Geometry changes and hide/show reuse the upload without decoding again | Focused preview tests pass |
+| Local Herdr → Ghostty | Text, placement, hide/show and window resize preserve residency | Controlled paired recordings and visual checks pass |
+| Herdr tab changes | Leaving a tab frees the host image; returning loads it again | Future bounded cross-tab retention opportunity, not fixed here |
+| Remote Herdr → phone | Codec/asset transport on this hop is not established | Not measured; do not assume PNG survives every hop |
+
+These are complementary checks, not a live lf/dfdu-on-iPhone end-to-end test.
+Herdr can decode an application's PNG and deliver raw pixels onward: our local
+probe used a raw RGBA **file reference**, not inline PNG or raw network traffic.
+The codec arriving at a phone cannot be inferred from the application's encoder.
+
+**Rollout boundaries:** no new codec rollout is necessary in this source tree.
+Builds from the current shared renderer use Fast/Paeth; installed versions on
+other machines were not checked. The separate embedded Hayro PDF backend remains
+opt-in and still needs normal lf/dfdu wiring.
+Cross-tab retention and remote transport measurements can follow independently;
+neither frontend scaling polish nor a new PNG encoder is a prerequisite.
+
+In plain English, **Fast** chooses inexpensive lossless compression. **Paeth**
+predicts each pixel byte from neighboring bytes so the remaining differences
+compress well. Neither changes the image's pixels or its display quality.
+
+## Measurement scope
+
 **Main metric: new image uploads per user operation, at each boundary.** A faster
 encoder cannot recover time/bandwidth spent repeatedly shipping unchanged pixels.
 This spike changes no production renderer, Herdr, recorder, or persistent config.
