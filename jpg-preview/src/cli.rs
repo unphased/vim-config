@@ -114,12 +114,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     // If a decoder hangs, let the OS exit this helper and release its lf lock.
     // No terminal writes or receipt changes happen during preparation.
-    #[cfg(unix)]
     unsafe {
         libc::alarm(10);
     }
     let prepared = prepare_path(&args.image, usize::MAX, usize::MAX);
-    #[cfg(unix)]
     unsafe {
         libc::alarm(0);
     }

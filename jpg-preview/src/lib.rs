@@ -4,9 +4,10 @@ use std::io::{self, Cursor, Read, Write};
 use std::time::{Duration, Instant};
 
 mod arw;
+#[cfg(unix)]
 mod cli;
+#[cfg(unix)]
 mod lf;
-
 pub mod pdf;
 
 use base64::engine::general_purpose::STANDARD;
@@ -20,9 +21,12 @@ use image::{
 const MAX_PIXELS: u64 = 64_000_000;
 const MAX_DECODE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ENCODED_BYTES: u64 = 128 * 1024 * 1024;
+#[cfg(any(unix, test))]
 const IMAGE_ID: u32 = 424_242;
 const BASE64_CHUNK: usize = 4096;
 
+// Timing details are consumed by the Unix CLI, not the portable upload API.
+#[cfg_attr(not(unix), allow(dead_code))]
 struct PreparedImage {
     width: u32,
     height: u32,
@@ -30,6 +34,7 @@ struct PreparedImage {
     timings: Timings,
 }
 
+#[cfg_attr(not(unix), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Default)]
 struct Timings {
     read: Duration,
@@ -46,6 +51,7 @@ struct Timings {
     wire_bytes: usize,
 }
 
+#[cfg(any(unix, test))]
 impl Timings {
     fn line(&self, width: u32, height: u32) -> String {
         let ms = |duration: Duration| (duration.as_secs_f64() * 1000.0).round() as u64;
@@ -75,6 +81,7 @@ impl Timings {
     }
 }
 
+#[cfg(any(unix, test))]
 fn byte_size(bytes: usize) -> String {
     if bytes >= 1024 * 1024 {
         format!("{:.1}MiB", bytes as f64 / (1024.0 * 1024.0))
@@ -85,6 +92,7 @@ fn byte_size(bytes: usize) -> String {
     }
 }
 
+#[cfg(unix)]
 #[doc(hidden)]
 pub fn cli_main() {
     cli::cli_main();
@@ -491,9 +499,11 @@ fn emit_placement(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use crate::cli::{parse_args, parse_cell_pixels, parse_control_args};
     use image::codecs::jpeg::JpegEncoder;
     use image::RgbImage;
+    #[cfg(unix)]
     use std::ffi::OsString;
     use std::io::Cursor;
 
@@ -831,6 +841,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn timing_row_reserves_exactly_one_cell_row_without_changing_raw_geometry() {
         let parse = |args: &[&str]| parse_args(args.iter().map(OsString::from)).unwrap();
@@ -892,6 +903,7 @@ mod tests {
         assert_eq!((prepared.width, prepared.height), (1, 1));
     }
 
+    #[cfg(unix)]
     #[test]
     fn validates_optional_lf_client_id_without_changing_legacy_arguments() {
         let legacy = parse_args(
@@ -924,6 +936,7 @@ mod tests {
         assert!(parse_args(["--lf-id"].map(OsString::from).into_iter()).is_err());
     }
 
+    #[cfg(unix)]
     #[test]
     fn cleanup_commands_accept_only_one_numeric_client_id() {
         let parse = |args: &[&str]| {
@@ -941,6 +954,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn validates_cli_and_cell_pixel_override() {
         assert!(parse_args(

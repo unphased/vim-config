@@ -61,6 +61,7 @@ fn pdf_first_page_uses_the_same_upload_and_placement_api() {
     assert!(payload(&place_image(8, 4, 1, 2, 17).unwrap()).is_empty());
 }
 
+#[cfg(unix)]
 #[test]
 fn cli_accepts_extensionless_pdf_and_rejects_corrupt_pdf_without_uploading() {
     let root = std::env::temp_dir().join(format!("jpg-preview-pdf-{}", std::process::id()));
