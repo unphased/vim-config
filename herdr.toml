@@ -1,8 +1,8 @@
 onboarding = false
 [ui]
 agent_panel_sort = "priority"
-sidebar_width = 28
-sidebar_max_width = 28
+sidebar_width = 20
+sidebar_max_width = 20
 pane_borders = "always"
 # Show Herdr's native agent label when no higher-priority pane title is set.
 show_agent_labels_on_pane_borders = true
@@ -10,7 +10,7 @@ window_title = "{workspace} — {tab} — {pane} — {terminal_title}"
 
 status_indicators = "symbols"
 
-sidebar_min_width = 28
+sidebar_min_width = 20
 [ui.sidebar.agents]
 row_gap = 0
 # Herdr's default agent style uses overlay0 plus DIM, which is nearly invisible.
@@ -102,6 +102,7 @@ resize_pane_up = ""
 resize_pane_right = ""
 zoom = ["prefix+z", "alt+m", "ctrl+m"]
 split_horizontal = ["prefix+minus", "ctrl+minus"]
+split_vertical = ["prefix+backslash", "prefix+v"]
 
 # Resize from a stable top/left anchor instead of expanding a middle pane in
 # both directions. At the bottom/right edge, move the only available boundary.
