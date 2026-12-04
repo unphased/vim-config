@@ -1,0 +1,16 @@
+[package]
+name = "image-transport-codec"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.93"
+publish = false
+
+[dependencies]
+base64 = "=0.22.1"
+flate2 = "=1.1.10"
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
+jpg-preview = { path = "../../../jpg-preview", features = ["pdf-spike"] }
+libc = "=0.2.191"
+# Experiment only: mtpng uses native zlib via libz-sys.
+mtpng = "=0.4.1"
+rayon = "1.5"

@@ -1,0 +1,11 @@
+input,page,width,height,candidate,threads,repeats,encode_ms,encode_cpu_ms,decode_ms,payload_bytes,base64_bytes,kitty_upload_bytes,pool_setup_ms
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,png_fast_paeth,1,15,0.911125,0.913000,6.792083,35569,47428,47572,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,png_fast_nofilter,1,15,5.880917,5.873000,5.835792,1609920,2146560,2151321,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,png_balanced_adaptive,1,15,3.476583,3.473000,0.787375,14700,19600,19681,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,raw_rgba,1,15,0.000041,0.000000,0.000000,5120000,6826668,6841706,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,raw_rgba_zlib_fast,1,15,1.360541,1.363000,1.086709,61300,81736,81955,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,raw_rgb,1,15,0.000000,0.000000,0.000000,3840000,5120000,5131285,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,raw_rgb_zlib_fast,1,15,0.992459,0.992000,0.420375,45629,60840,61014,0.000000
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,mtpng_fast_paeth,1,15,8.032709,8.481000,7.013625,34014,45352,45496,0.759375
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,mtpng_fast_paeth,2,15,4.254959,8.553000,6.863958,34014,45352,45496,0.096417
+"jpg-preview/tests/fixtures/pages.pdf",1,1600,800,mtpng_fast_paeth,4,15,2.338125,8.804000,6.873167,34014,45352,45496,0.073792

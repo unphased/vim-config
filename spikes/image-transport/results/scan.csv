@@ -1,0 +1,11 @@
+input,page,width,height,candidate,threads,repeats,encode_ms,encode_cpu_ms,decode_ms,payload_bytes,base64_bytes,kitty_upload_bytes,pool_setup_ms
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,png_fast_paeth,1,15,1.832459,1.834000,13.469875,82082,109444,109724,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,png_fast_nofilter,1,15,7.111916,7.107000,16.235084,5486917,7315892,7332012,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,png_balanced_adaptive,1,15,6.274541,6.246000,1.437291,28744,38328,38455,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,raw_rgba,1,15,0.000000,0.000000,0.000041,10240000,13653336,13683378,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,raw_rgba_zlib_fast,1,15,2.704250,2.699000,1.994750,126066,168088,168506,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,raw_rgb,1,15,0.000000,0.000000,0.000041,7680000,10240000,10262536,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,raw_rgb_zlib_fast,1,15,1.988125,1.990000,1.544291,100872,134496,134833,0.000000
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,mtpng_fast_paeth,1,15,15.784250,16.617000,13.685625,66392,88524,88759,0.087500
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,mtpng_fast_paeth,2,15,8.417000,17.273000,13.877667,66392,88524,88759,0.080708
+"jpg-preview/tests/fixtures/scan-alpha.pdf",1,1600,1600,mtpng_fast_paeth,4,15,4.502833,17.614000,13.625209,66392,88524,88759,0.115958

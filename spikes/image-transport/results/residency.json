@@ -1,0 +1,358 @@
+{
+  "schema": "image-residency-probe/v1",
+  "environment": {
+    "cpu": "Apple M1 Max",
+    "macos": "27.2.1",
+    "herdr": "0.9.5",
+    "ghostty": "1.3.0-main+685daee01",
+    "termplex_revision": "2ba29b3fb276f17ddaba3e2eefae4b971d4a62f4",
+    "rustc": "1.100.0",
+    "node": "24.19.0"
+  },
+  "input": {
+    "description": "Generated pages.pdf fixture, page 1",
+    "width": 1600,
+    "height": 800,
+    "source_png_bytes": 35569,
+    "source_stream_bytes": 47617,
+    "host_asset_format": "f=32,t=f",
+    "header_described_rgba_bytes": 5120000
+  },
+  "boundaries": {
+    "inner": "dedicated term-capture around the replay producer before Herdr",
+    "outer": "dedicated term-capture around the isolated named Herdr client before Ghostty"
+  },
+  "counting": "All phase counts are cumulative. File references count asset-load requests, not inline pixel/network bytes.",
+  "phases": [
+    {
+      "phase": "baseline",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 1,
+        "deletes": 0,
+        "wire_kitty_bytes": 47607
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 3,
+        "deletes": 0,
+        "wire_kitty_bytes": 362
+      }
+    },
+    {
+      "phase": "text9",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 1,
+        "deletes": 0,
+        "wire_kitty_bytes": 47607
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 13,
+        "deletes": 0,
+        "wire_kitty_bytes": 1022
+      }
+    },
+    {
+      "phase": "placement",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 2,
+        "deletes": 0,
+        "wire_kitty_bytes": 47645
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 14,
+        "deletes": 0,
+        "wire_kitty_bytes": 1087
+      }
+    },
+    {
+      "phase": "hide",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 2,
+        "deletes": 1,
+        "wire_kitty_bytes": 47670
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 14,
+        "deletes": 1,
+        "wire_kitty_bytes": 1126
+      }
+    },
+    {
+      "phase": "show",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 3,
+        "deletes": 1,
+        "wire_kitty_bytes": 47708
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 15,
+        "deletes": 1,
+        "wire_kitty_bytes": 1191
+      }
+    },
+    {
+      "phase": "window-small",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 3,
+        "deletes": 1,
+        "wire_kitty_bytes": 47708
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 16,
+        "deletes": 1,
+        "wire_kitty_bytes": 1256
+      }
+    },
+    {
+      "phase": "window-restored",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 3,
+        "deletes": 1,
+        "wire_kitty_bytes": 47708
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 17,
+        "deletes": 1,
+        "wire_kitty_bytes": 1321
+      }
+    },
+    {
+      "phase": "tab-away",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 3,
+        "deletes": 1,
+        "wire_kitty_bytes": 47708
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 1,
+        "placements": 17,
+        "deletes": 2,
+        "wire_kitty_bytes": 1351
+      }
+    },
+    {
+      "phase": "tab-back",
+      "inner": {
+        "direct": 1,
+        "direct_bytes": 35569,
+        "files": 0,
+        "placements": 3,
+        "deletes": 1,
+        "wire_kitty_bytes": 47708
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 2,
+        "placements": 19,
+        "deletes": 2,
+        "wire_kitty_bytes": 1645
+      }
+    },
+    {
+      "phase": "positive-control",
+      "inner": {
+        "direct": 2,
+        "direct_bytes": 71138,
+        "files": 0,
+        "placements": 4,
+        "deletes": 1,
+        "wire_kitty_bytes": 95315
+      },
+      "outer": {
+        "direct": 0,
+        "direct_bytes": 0,
+        "files": 2,
+        "placements": 22,
+        "deletes": 2,
+        "wire_kitty_bytes": 1842
+      }
+    }
+  ],
+  "direct_ghostty_control": {
+    "placements": 3,
+    "deletes": 2,
+    "direct": {
+      "uploads": 1,
+      "encodedPayloadBytes": 35569,
+      "base64WireBytes": 47428,
+      "uniqueContents": 1,
+      "repeatedUploads": 0,
+      "repeatedEncodedPayloadBytes": 0,
+      "repeatedBase64WireBytes": 0
+    },
+    "references": {
+      "f": {
+        "uploads": 0,
+        "referenceBytes": 0,
+        "base64WireBytes": 0
+      },
+      "t": {
+        "uploads": 0,
+        "referenceBytes": 0,
+        "base64WireBytes": 0
+      },
+      "s": {
+        "uploads": 0,
+        "referenceBytes": 0,
+        "base64WireBytes": 0
+      }
+    },
+    "coverage": {
+      "complete": true,
+      "completedUploads": 1,
+      "classifiedUploads": 1,
+      "unclassifiedUploads": 0,
+      "headerLimit": 10000,
+      "headersTruncated": false
+    }
+  },
+  "observations": [
+    "One producer upload throughout ten text redraws, placement change, hide/show, two window sizes and the first tab away/back.",
+    "Host asset-load requests remain at one through text, placement, hide/show and window resize.",
+    "Tab-away emits uppercase d=I and frees the host image; tab-return requests the asset again, without a producer upload.",
+    "The deliberate producer reupload raises inner uploads from one to two but does not add another host asset request.",
+    "A second tab away/back visually retained correct content after reloading; owned producer/server/window were cleaned up.",
+    "No actual SSH link, remote Herdr asset channel or Ghostty GPU-completion timing was measured."
+  ],
+  "final_counts_after_second_tab_cycle_and_cleanup": {
+    "inner": {
+      "placements": 4,
+      "deletes": 2,
+      "direct": {
+        "uploads": 2,
+        "encodedPayloadBytes": 71138,
+        "base64WireBytes": 94856,
+        "uniqueContents": 1,
+        "repeatedUploads": 1,
+        "repeatedEncodedPayloadBytes": 35569,
+        "repeatedBase64WireBytes": 47428
+      },
+      "references": {
+        "f": {
+          "uploads": 0,
+          "referenceBytes": 0,
+          "base64WireBytes": 0
+        },
+        "t": {
+          "uploads": 0,
+          "referenceBytes": 0,
+          "base64WireBytes": 0
+        },
+        "s": {
+          "uploads": 0,
+          "referenceBytes": 0,
+          "base64WireBytes": 0
+        }
+      },
+      "unknown": {
+        "uploads": 0,
+        "decodedPayloadBytes": 0,
+        "base64WireBytes": 0
+      },
+      "coverage": {
+        "complete": true,
+        "recognizedUploadsComplete": true,
+        "parseClean": true,
+        "unsupportedDefaultActionPackets": 0,
+        "completedUploads": 2,
+        "classifiedUploads": 2,
+        "unclassifiedUploads": 0,
+        "headerLimit": 10000,
+        "headersTruncated": false
+      }
+    },
+    "outer": {
+      "placements": 32,
+      "deletes": 5,
+      "direct": {
+        "uploads": 0,
+        "encodedPayloadBytes": 0,
+        "base64WireBytes": 0,
+        "uniqueContents": 0,
+        "repeatedUploads": 0,
+        "repeatedEncodedPayloadBytes": 0,
+        "repeatedBase64WireBytes": 0
+      },
+      "references": {
+        "f": {
+          "uploads": 3,
+          "referenceBytes": 261,
+          "base64WireBytes": 348
+        },
+        "t": {
+          "uploads": 0,
+          "referenceBytes": 0,
+          "base64WireBytes": 0
+        },
+        "s": {
+          "uploads": 0,
+          "referenceBytes": 0,
+          "base64WireBytes": 0
+        }
+      },
+      "unknown": {
+        "uploads": 0,
+        "decodedPayloadBytes": 0,
+        "base64WireBytes": 0
+      },
+      "coverage": {
+        "complete": true,
+        "recognizedUploadsComplete": true,
+        "parseClean": true,
+        "unsupportedDefaultActionPackets": 0,
+        "completedUploads": 3,
+        "classifiedUploads": 3,
+        "unclassifiedUploads": 0,
+        "headerLimit": 10000,
+        "headersTruncated": false
+      }
+    }
+  }
+}
