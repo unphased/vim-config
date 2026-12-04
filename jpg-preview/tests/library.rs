@@ -47,6 +47,44 @@ fn uploaded_pixels_are_original_resolution_and_independent_of_placement() {
 }
 
 #[test]
+fn pdf_first_page_uses_the_same_upload_and_placement_api() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pages.pdf");
+    assert!(is_supported_image(Path::new("document.PDF")));
+    let upload = upload_image(&path, 17).unwrap();
+    assert_eq!(upload.dimensions, (1600, 800));
+    assert!(upload.stream.starts_with(b"\x1b_Ga=t,f=100,s=1600,v=800,i=17,"));
+    let decoded = image::load_from_memory(&payload(&upload.stream)).unwrap();
+    let rgb = decoded.as_rgb8().expect("opaque PDF is encoded as RGB");
+    assert_eq!(rgb.get_pixel(20, 20).0, [255, 0, 0]);
+    assert!(payload(&place_image(8, 4, 1, 2, 17).unwrap()).is_empty());
+}
+
+#[test]
+fn cli_accepts_extensionless_pdf_and_rejects_corrupt_pdf_without_uploading() {
+    let root = std::env::temp_dir().join(format!("jpg-preview-pdf-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let path = root.join("document");
+    let run = || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_jpg-preview"))
+            .arg(&path)
+            .args(["40", "20", "0", "0"])
+            .output()
+            .unwrap()
+    };
+    std::fs::write(&path, include_bytes!("fixtures/pages.pdf")).unwrap();
+    let good = run();
+    std::fs::write(&path, b"%PDF-1.4\ninvalid PDF\n").unwrap();
+    let bad = run();
+    let error = upload_image(&path, 17).err().unwrap().to_string();
+    std::fs::remove_dir_all(root).unwrap();
+    assert!(good.status.success(), "{}", String::from_utf8_lossy(&good.stderr));
+    assert!(good.stdout.starts_with(b"\x1b_Ga=t,f=100,s=1600,v=800,"));
+    assert!(!bad.status.success());
+    assert!(bad.stdout.is_empty());
+    assert!(error.contains("PDF"));
+}
+
+#[test]
 fn library_validates_placement_and_distinguishes_hide_from_free() {
     assert!(is_supported_image(Path::new("photo.JPEG")));
     assert!(is_supported_image(Path::new("photo.PNG")));
