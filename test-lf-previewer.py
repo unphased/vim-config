@@ -23,6 +23,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parent
+PDF_FIXTURES = ROOT / "jpg-preview/tests/fixtures"
 IMAGE_ID = "424242"
 
 
@@ -157,6 +158,12 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(result.stdout, b"partial timing\n[Image preview failed] decoder error\n")
         self.assertEqual(tty, b"")
         self.assertEqual(result.stderr, b"")
+
+    def test_renderer_deadline_reports_timeout_without_writing_pixels(self):
+        self.stub("jpg-preview", "kill -ALRM $$")
+        result, tty = self.preview(self.pdf)
+        self.assertEqual(result.stdout, b"[Image preview timed out]\n")
+        self.assertEqual(tty, b"")
 
     def test_cleaner_in_lf_uses_synchronized_tty_write(self):
         self.env["id"] = "12345"
@@ -300,16 +307,10 @@ class RealLfSmokeTests(unittest.TestCase):
             runtime.mkdir(mode=0o700)
             image_dir = root / "images"
             image_dir.mkdir()
-            def chunk(kind, data):
-                return struct.pack("!I", len(data)) + kind + data + struct.pack("!I", zlib.crc32(kind + data))
-            for name, color in (("a.png", (220, 30, 20)), ("b.png", (20, 40, 220))):
-                rows = b"".join(b"\0" + bytes(color) * 64 for _ in range(64))
-                image_dir.joinpath(name).write_bytes(
-                    b"\x89PNG\r\n\x1a\n"
-                    + chunk(b"IHDR", struct.pack("!2I5B", 64, 64, 8, 2, 0, 0, 0))
-                    + chunk(b"IDAT", zlib.compress(rows))
-                    + chunk(b"IEND", b"")
-                )
+            pdf = image_dir / "a.pdf"
+            other = image_dir / "b.pdf"
+            shutil.copyfile(PDF_FIXTURES / "pages.pdf", pdf)
+            shutil.copyfile(PDF_FIXTURES / "scan-alpha.pdf", other)
 
             note = image_dir / "c.txt"
             note.write_text("plain text\n")
@@ -318,12 +319,12 @@ class RealLfSmokeTests(unittest.TestCase):
             preview = root / "preview"
             preview.write_text(
                 "#!/bin/bash\n"
-                f"binary={shlex.quote(str(binary))}\n"
+                f"previewer={shlex.quote(str(ROOT / 'bat-lf-previewer'))}\n"
                 f"calls={shlex.quote(str(calls))}\n"
                 f"timings={shlex.quote(str(timings))}\n"
                 "printf 'START\\t%s\\t%s\\t%s\\t%s\\t%s\\n' \"$1\" \"$2\" \"$3\" \"$4\" \"$5\" >> \"$calls\"\n"
                 "case \"$1\" in *.txt) printf 'plain text\\n'; exit 0 ;; esac\n"
-                "LF_IMAGE_CELL_PIXELS=1x1 \"$binary\" --lf-id \"$id\" \"$1\" \"$2\" \"$3\" \"$4\" \"$5\" | tee -a \"$timings\"\n"
+                "LF_IMAGE_CELL_PIXELS=1x1 \"$previewer\" \"$@\" | tee -a \"$timings\"\n"
                 "status=${PIPESTATUS[0]}\n"
                 "sleep 0.05\n"
                 "printf 'DONE\\t%s\\t%d\\n' \"$1\" \"$status\" >> \"$calls\"\n"
@@ -384,11 +385,12 @@ class RealLfSmokeTests(unittest.TestCase):
                     drain()
 
                 # Warm the initial selection, including any legitimate startup geometry renders.
-                wait_for_calls(str(image_dir / "a.png"), 2)
+                wait_for_calls(str(pdf), 2)
                 settle()
+                self.assertIn(b"\x1b_Ga=t,f=100,s=1600,v=800,", bytes(output))
                 start = len(output)
                 os.write(master, b"j")
-                wait_for_calls(str(image_dir / "b.png"), 2)
+                wait_for_calls(str(other), 2)
                 settle()
                 b_transmissions = bytes(output[start:]).count(b"\x1b_Ga=t,")
                 self.assertIn(b"\x1b_Ga=p,i=424242,p=1,", bytes(output[start:]))
@@ -401,34 +403,34 @@ class RealLfSmokeTests(unittest.TestCase):
 
                 start = len(output)
                 os.write(master, b"k")
-                wait_for_calls(str(image_dir / "a.png"), 4)
+                wait_for_calls(str(pdf), 4)
                 settle()
                 a_transmissions = bytes(output[start:]).count(b"\x1b_Ga=t,")
                 self.assertEqual(a_transmissions, 1, "returning to A must render one fresh frame")
                 self.assertIn("reused total=", timings.read_text())
 
                 start = len(output)
-                completed = call_count(str(image_dir / "a.png"), "DONE")
+                completed = call_count(str(pdf), "DONE")
                 os.write(master, b":redraw\r")
-                wait_for_calls(str(image_dir / "a.png"), completed + 2)
+                wait_for_calls(str(pdf), completed + 2)
                 settle()
                 self.assertEqual(bytes(output[start:]).count(b"\x1b_Ga=t,"), 0,
                                  "same-geometry redraw must reuse resident pixels")
                 self.assertIn(b"\x1b_Ga=p,i=424242,p=1,", bytes(output[start:]))
 
                 start = len(output)
-                completed = call_count(str(image_dir / "a.png"), "DONE")
+                completed = call_count(str(pdf), "DONE")
                 fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 32, 110, 1100, 640))
-                wait_for_calls(str(image_dir / "a.png"), completed + 1)
+                wait_for_calls(str(pdf), completed + 1)
                 settle()
                 self.assertEqual(bytes(output[start:]).count(b"\x1b_Ga=t,"), 0,
                                  "resizing must only update placement metadata")
                 self.assertIn(b"\x1b_Ga=p,i=424242,p=1,", bytes(output[start:]))
 
                 start = len(output)
-                completed = call_count(str(image_dir / "a.png"), "DONE")
+                completed = call_count(str(pdf), "DONE")
                 os.write(master, b":set ratios 1:1:1\r")
-                wait_for_calls(str(image_dir / "a.png"), completed + 1)
+                wait_for_calls(str(pdf), completed + 1)
                 settle()
                 self.assertEqual(bytes(output[start:]).count(b"\x1b_Ga=t,"), 0,
                                  "moving the preview must only update placement metadata")
@@ -440,21 +442,21 @@ class RealLfSmokeTests(unittest.TestCase):
                 self.assertIn(b"\x1b_Ga=d,d=i,i=424242", bytes(output[start:]))
                 self.assertFalse(list((runtime / "jpg-preview-receipts").glob("*.receipt")))
                 self.assertEqual(len(list((runtime / "jpg-preview-receipts").glob("*.resident"))), 1)
-                completed = call_count(str(image_dir / "a.png"), "DONE")
+                completed = call_count(str(pdf), "DONE")
                 start = len(output)
-                os.write(master, (":select " + str(image_dir / "a.png") + "\r").encode())
-                wait_for_calls(str(image_dir / "a.png"), completed + 2)
+                os.write(master, (":select " + str(pdf) + "\r").encode())
+                wait_for_calls(str(pdf), completed + 2)
                 settle()
                 self.assertEqual(bytes(output[start:]).count(b"\x1b_Ga=t,"), 0,
                                  "image-text-image must reuse resident pixels")
                 self.assertIn(b"\x1b_Ga=p,i=424242,p=1,", bytes(output[start:]))
 
                 # In-place content changes invalidate both display and resident identity.
-                completed = call_count(str(image_dir / "a.png"), "DONE")
-                image_dir.joinpath("a.png").write_bytes(image_dir.joinpath("b.png").read_bytes())
+                completed = call_count(str(pdf), "DONE")
+                pdf.write_bytes(other.read_bytes())
                 start = len(output)
                 os.write(master, b":redraw\r")
-                wait_for_calls(str(image_dir / "a.png"), completed + 2)
+                wait_for_calls(str(pdf), completed + 2)
                 settle()
                 self.assertEqual(bytes(output[start:]).count(b"\x1b_Ga=t,"), 1)
                 start = len(output)

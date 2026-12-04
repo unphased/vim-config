@@ -1,9 +1,10 @@
 # Embedded PDF preview spike
 
-**Promising, not enabled in production.** Hayro 0.9.0 (MIT/Apache-2.0) provides
-page-selectable CPU rendering without Poppler, native PDF libraries, or runtime
-font setup. Its default features bundle standard substitute fonts and CMaps.
-The `pdf-spike` feature is off by default; lf and dfdu are unchanged.
+**Historical experiment.** Hayro is now used by the [shared renderer](README.md)
+for page-one previews without a PNG round-trip. These measurements describe the
+[original spike revision](https://github.com/unphased/vim-config/tree/e965115/jpg-preview),
+which used an opt-in feature and a PNG export example. Hayro bundles standard
+substitute fonts and CMaps; no system PDF tools are required.
 
 ```text
 PDF + page number → shared pdf::rasterize → RGBA + page count
@@ -18,7 +19,7 @@ feed the RGBA buffer into the existing encoding path without a disk round-trip.
 
 ## Try it
 
-From the repository root:
+From the repository root **at the original spike revision**:
 
 ```sh
 make -C jpg-preview test-pdf-spike
@@ -95,9 +96,10 @@ Hayro's internal allocations or execution time. Upstream still documents
 robustness/performance gaps. This in-process experiment is not a PDF sandbox.
 Each call reparses the document; persistent caches are deliberately deferred.
 
-Before promotion, test a broader document corpus and decide the required failure
-containment for untrusted PDFs. Then connect this backend to the shared library's
-normal detection/dimensions/upload path, remove lf's Poppler branch, and make
-dfdu use a pinned Git dependency rather than its sibling-checkout path.
+Before promotion, a scan of 100 local `.pdf` files produced 99 uploads and
+rejected one empty file. No process timed out or panicked; the slowest invocation
+was about 1.2 s and peak process RSS was about 102 MiB. This checks robustness on
+those files, not visual fidelity or safe handling of arbitrary PDFs.
+
 Page 1 remains the default. Later navigation should carry the selected page
-through the render API and content/receipt keys, not merely alter placement.
+through the upload API and content/receipt keys, not merely alter placement.

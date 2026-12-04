@@ -38,8 +38,8 @@ The codec arriving at a phone cannot be inferred from the application's encoder.
 
 **Rollout boundaries:** no new codec rollout is necessary in this source tree.
 Builds from the current shared renderer use Fast/Paeth; installed versions on
-other machines were not checked. The separate embedded Hayro PDF backend remains
-opt-in and still needs normal lf/dfdu wiring.
+other machines were not checked. The shared renderer now uses the same encoder
+for embedded Hayro PDF previews.
 Cross-tab retention and remote transport measurements can follow independently;
 neither frontend scaling polish nor a new PNG encoder is a prerequisite.
 

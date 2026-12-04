@@ -1,5 +1,3 @@
-#![cfg(feature = "pdf-spike")]
-
 use image::GenericImageView;
 use jpg_preview::pdf::rasterize;
 use std::path::{Path, PathBuf};

@@ -1,7 +1,5 @@
-//! Opt-in Hayro experiment. Not yet used by the production CLI or dfdu.
-//!
-//! Bounds limit source bytes and final pixels, not Hayro's internal allocations
-//! or execution time. Do not treat this in-process experiment as a PDF sandbox.
+//! Embedded PDF page rasterization. Bounds limit source bytes and final pixels,
+//! not Hayro's internal allocations or execution time.
 use super::{read_bounded, MAX_ENCODED_BYTES};
 use hayro::hayro_interpret::util::TransformExt;
 use hayro::hayro_syntax::Pdf;
@@ -21,11 +19,19 @@ pub struct PdfPage {
 
 /// Rasterize a one-based page number, capped at 1600 pixels on the longest edge.
 /// Embedded PDF fonts and Hayro's bundled standard substitutes need no system setup.
-/// This intentionally reparses each call; persistent document/cache reuse can follow
-/// when the frontends gain page navigation.
+/// Each call opens and parses the document. This is not a PDF sandbox.
 pub fn rasterize(path: &Path, page_number: usize) -> Result<PdfPage, Box<dyn Error>> {
+    rasterize_bytes(
+        read_bounded(File::open(path)?, MAX_ENCODED_BYTES)?,
+        page_number,
+    )
+}
+
+pub(super) fn rasterize_bytes(
+    encoded: Vec<u8>,
+    page_number: usize,
+) -> Result<PdfPage, Box<dyn Error>> {
     let index = page_number.checked_sub(1).ok_or("PDF pages start at 1")?;
-    let encoded = read_bounded(File::open(path)?, MAX_ENCODED_BYTES)?;
     let pdf = Pdf::new(encoded).map_err(|e| format!("cannot open PDF: {e:?}"))?;
     let page_count = pdf.pages().len();
     let page = pdf

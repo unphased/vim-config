@@ -9,7 +9,7 @@ publish = false
 base64 = "=0.22.1"
 flate2 = "=1.1.10"
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png"] }
-jpg-preview = { path = "../../../jpg-preview", features = ["pdf-spike"] }
+jpg-preview = { path = "../../../jpg-preview" }
 libc = "=0.2.191"
 # Experiment only: mtpng uses native zlib via libz-sys.
 mtpng = "=0.4.1"

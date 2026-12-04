@@ -1,10 +1,8 @@
 # Rust image preview dogfood
 
-Pure-Rust JPEG, PNG, and Sony ARW previews: orientation, full-resolution PNG
-upload, and Kitty placement metadata to fit the preview area. No kitten, Perl, Unicode
-placeholders, terminal-response queries, temporary JPEGs, persistent image cache,
-or background preloading on lf's image path. The executable keeps its original
-`jpg-preview` name for compatibility.
+Shared Rust JPEG, PNG, Sony ARW, and PDF previews for lf and dfdu. The renderer
+uploads PNG pixels once and uses Kitty placement metadata to fit the preview area.
+The executable keeps its original `jpg-preview` name for compatibility.
 
 **Production policy:** encode lossless PNG with **Fast compression + Paeth
 prediction**, upload once for the current content/version, then let the terminal
@@ -21,29 +19,31 @@ make -C ~/.vim/jpg-preview
 
 Arguments are `[--lf-id ID] IMAGE WIDTH HEIGHT X Y`, with dimensions/position in
 terminal cells. Standalone output is a Kitty graphics stream on stdout.
-`bat-lf-previewer` supplies lf's client ID and selects this binary for JPEG, PNG,
-and case-insensitive `.arw` paths. Other image formats report unsupported rather
-than implicitly falling back to legacy tools.
+`bat-lf-previewer` dispatches the original path to this CLI; dfdu calls the same
+Rust library directly. Neither needs Poppler. lf does not preload graphics.
 
-PDF previews are wired in `bat-lf-previewer`, not the Rust binary. Install Poppler
-(`brew install poppler` / `apt install poppler-utils`); no Rust rebuild is needed.
-The shell renders only page 1 with `pdftoppm -f 1 -singlefile -scale-to 1600 -png`
-and feeds that PNG to the same renderer. PNGs are cached under
-`~/.cache/lf-previewer/pdf/`, keyed by source path, size, mtime, and ctime, so
-revisiting an unchanged PDF skips conversion. These disposable previews can be
-deleted to reclaim space. Preloading skips PDFs, and conversion failures are not
-cached. The Rust timing row excludes PDF conversion.
+```text
+lf   → CLI ──┐
+             ├→ shared decode/raster → Fast/Paeth PNG → Kitty upload
+ dfdu → API ─┘
+```
 
-An opt-in [embedded Hayro PDF spike](PDF-SPIKE.md) tests page-selectable rendering
-in the shared library without Poppler. Run `make -C jpg-preview test-pdf-spike`
-from the repository root. It is not yet enabled in lf or dfdu.
+**PDF:** both frontends preview page one at up to 1600 pixels per axis, on white.
+Hayro renders directly to pixels; there is no intermediate file or disk PDF
+cache. The previous `~/.cache/lf-previewer/pdf/` cache is no longer needed.
+If another graphic replaces the resident pixels, revisiting the PDF renders it
+again. PDFs over 128 MiB are rejected. The Unix CLI gives cold preparation 10
+seconds, before it touches the terminal or receipts. The input and raster bounds
+do not cap Hayro's internal memory use; this is not a PDF sandbox.
+See the [PDF spike](PDF-SPIKE.md) for earlier measurements.
 
 Build on each machine running lf (Rust 1.93+). The binary can also be installed
 as `jpg-preview` on PATH. Root `make all` builds it; `make test` runs its tests.
 With lf installed and the release binary built, run the isolated real-LF PTY
 smoke test with `LF_REAL_SMOKE=1 python3 ~/.vim/test-lf-previewer.py`. It checks
-original 512×512 pixels with 256×256 placement, metadata-only redraw/resize/move,
-selection/file-version invalidation, acknowledgement, quit, and resource cleanup;
+original 512×512 pixels with 256×256 placement and real PDF uploads with
+metadata-only redraw/resize/move, selection/file-version invalidation,
+acknowledgement, quit, and resource cleanup;
 this fast-sink check does not replace visual Ghostty tests.
 
 - **JPEG:** pure-Rust decoding and EXIF orientation, lossless PNG protocol output.
@@ -94,7 +94,7 @@ first content → decode/orient → full-resolution PNG → LF upload (a=t) + pl
 same content → geometry/visibility change → LF placement (a=p), no pixel payload
 ```
 
-LF and standalone previews now use original oriented resolution. Larger first
+LF and standalone photo previews use original oriented resolution. Larger first
 transfers are intentional: terminal-resident pixels permit later placement changes
 without resizing, re-encoding, or retransmission. Only one image is retained per
 LF client, not a multi-image cache. Standalone invocations upload once each and

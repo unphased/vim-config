@@ -7,7 +7,6 @@ mod arw;
 mod cli;
 mod lf;
 
-#[cfg(feature = "pdf-spike")]
 pub mod pdf;
 
 use base64::engine::general_purpose::STANDARD;
@@ -91,11 +90,11 @@ pub fn cli_main() {
     cli::cli_main();
 }
 
-/// Returns whether the path has a supported JPEG, PNG, or ARW extension.
+/// Returns whether the path has a supported JPEG, PNG, ARW, or PDF extension.
 /// This does not inspect the file contents.
 pub fn is_supported_image(path: &std::path::Path) -> bool {
     path.extension().is_some_and(|extension| {
-        ["jpg", "jpeg", "png", "arw"]
+        ["jpg", "jpeg", "png", "arw", "pdf"]
             .iter()
             .any(|supported| extension.eq_ignore_ascii_case(supported))
     })
@@ -103,6 +102,7 @@ pub fn is_supported_image(path: &std::path::Path) -> bool {
 
 /// Returns the pixel dimensions after EXIF orientation, without decoding pixels.
 /// ARW files use the same embedded JPEG and orientation override as rendering.
+/// For PDF page dimensions, use the dimensions returned with the upload.
 pub fn dimensions(path: &std::path::Path) -> Result<(u32, u32), Box<dyn Error>> {
     let mut file = File::open(path)?;
     if path
@@ -147,7 +147,8 @@ fn oriented_dimensions(
     })
 }
 
-/// Upload original-resolution, oriented pixels and place them in a cell rectangle.
+/// Upload original-resolution, oriented image pixels (or PDF page one) and place
+/// them in a cell rectangle.
 /// Coordinates are zero-based. Callers choose aspect-fitting cell dimensions.
 /// Use `place_image` to move or resize the same terminal image without uploading again.
 pub fn render(
@@ -180,7 +181,7 @@ pub struct ImageUpload {
     pub dimensions: (u32, u32),
 }
 
-/// Encode an original-resolution, oriented image without displaying it.
+/// Encode an original-resolution, oriented image (or PDF page one) without displaying it.
 /// Returns the upload stream and its pixel dimensions. No terminal I/O is performed.
 pub fn upload_image(path: &std::path::Path, image_id: u32) -> Result<ImageUpload, Box<dyn Error>> {
     if image_id == 0 {
@@ -255,9 +256,23 @@ fn prepare_path(
     // Bound actual reads because image decoders buffer input before checking limits.
     let encoded = read_bounded(File::open(path)?, MAX_ENCODED_BYTES)?;
     let input_bytes = encoded.len();
+    if encoded.starts_with(b"%PDF-") {
+        let read = started.elapsed();
+        let started = Instant::now();
+        let page = pdf::rasterize_bytes(encoded, 1)?;
+        let image = DynamicImage::ImageRgba8(page.image).into_rgb8();
+        let (width, height) = image.dimensions();
+        let timings = Timings {
+            read,
+            decode: started.elapsed(),
+            input_bytes,
+            ..Timings::default()
+        };
+        return encode_png(image.as_raw(), width, height, ColorType::Rgb8, timings);
+    }
     let mut reader = ImageReader::new(Cursor::new(encoded)).with_guessed_format()?;
     if !matches!(reader.format(), Some(ImageFormat::Jpeg | ImageFormat::Png)) {
-        return Err("input is not a supported JPEG or PNG image".into());
+        return Err("input is not a supported JPEG, PNG or PDF".into());
     }
     reader.limits(decode_limits());
     let decoder = reader.into_decoder()?;
@@ -280,7 +295,9 @@ fn read_bounded(input: impl Read, max_bytes: u64) -> io::Result<Vec<u8>> {
     let mut encoded = Vec::new();
     input.take(max_bytes + 1).read_to_end(&mut encoded)?;
     if encoded.len() as u64 > max_bytes {
-        return Err(io::Error::other("encoded image exceeds input size limit"));
+        return Err(io::Error::other(format!(
+            "encoded input exceeds size limit ({max_bytes} bytes)"
+        )));
     }
     Ok(encoded)
 }
@@ -359,10 +376,20 @@ fn prepare_with_orientation(
         (pixels, ColorType::Rgb8)
     };
     timings.resize = started.elapsed();
+    encode_png(&pixels, width, height, color_type, timings)
+}
+
+fn encode_png(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    color_type: ColorType,
+    mut timings: Timings,
+) -> Result<PreparedImage, Box<dyn Error>> {
     let started = Instant::now();
     let mut payload = Vec::new();
     PngEncoder::new_with_quality(&mut payload, CompressionType::Fast, FilterType::Paeth)
-        .write_image(&pixels, width, height, color_type.into())?;
+        .write_image(pixels, width, height, color_type.into())?;
     timings.compress = started.elapsed();
     Ok(PreparedImage {
         width,
