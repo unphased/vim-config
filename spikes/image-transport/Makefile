@@ -1,6 +1,6 @@
 TERMPLEX_ROOT ?= $(HOME)/termplex
 export TERMPLEX_ROOT
-INPUT ?= ../../jpg-preview/tests/fixtures/pages.pdf
+INPUT ?= fixtures/pages.pdf
 REPEATS ?= 15
 PAGE ?=
 

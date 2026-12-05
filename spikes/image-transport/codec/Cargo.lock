@@ -433,7 +433,7 @@ dependencies = [
  "base64",
  "flate2",
  "image",
- "jpg-preview",
+ "kitty-preview",
  "libc",
  "mtpng",
  "rayon",
@@ -449,8 +449,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "jpg-preview"
+name = "kitty-preview"
 version = "0.1.0"
+source = "git+https://github.com/unphased/kitty-preview?rev=045cb86f686670a2b8c03683981c81c233485035#045cb86f686670a2b8c03683981c81c233485035"
 dependencies = [
  "base64",
  "fast_image_resize",

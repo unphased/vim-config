@@ -1,13 +1,11 @@
 #!/bin/sh
 # Invalidate display metadata before queueing a same-UI-thread image deletion.
 renderer() {
-    script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-    image_preview=$script_dir/jpg-preview/target/release/jpg-preview
-    [ -x "$image_preview" ] || image_preview=$(command -v jpg-preview || true)
-    [ -n "$image_preview" ] && [ -x "$image_preview" ] || {
-        printf 'jpg-preview renderer is unavailable\n' >&2
+    image_preview=$(command -v kitty-preview || printf '%s' "$HOME/.cargo/bin/kitty-preview")
+    if [ ! -x "$image_preview" ]; then
+        printf 'kitty-preview renderer is unavailable\n' >&2
         return 1
-    }
+    fi
     printf '%s\n' "$image_preview"
 }
 

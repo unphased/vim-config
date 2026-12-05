@@ -149,7 +149,7 @@ control. No user's active pane/server was manipulated. Screenshots and color
 checks verified visible image content; the owned session and window were removed.
 
 Input: generated PDF page 1, 1600×800, 35,569 PNG bytes. The producer reads a trusted
-pre-encoded `jpg-preview` stream once, so codec cost is absent from this trace.
+pre-encoded renderer stream once, so codec cost is absent from this trace.
 Its write-completion JSONL events are **not display-completion acknowledgements**.
 The producer validates a single reserved-ID direct upload before output. EOF,
 `quit`, and SIGTERM clean up its image; tty input is restored before potentially
@@ -190,9 +190,8 @@ the same placement/hide/show control and showed the correct pixels.
 
 ## Reproduce the residency case safely
 
-1. Build the renderer; generate an inspection PNG as in
-   [the PDF spike](../../jpg-preview/PDF-SPIKE.md), then pre-encode it:
-   `jpg-preview/target/release/jpg-preview PAGE.png 45 16 0 2 > SOURCE.kitty`.
+1. Install [kitty-preview](https://github.com/unphased/kitty-preview) and encode a
+   fixture: `kitty-preview fixtures/pages.pdf 45 16 0 2 > SOURCE.kitty`.
 2. Create a private directory and unique Herdr session name. Use a disposable
    `macwin spawn Ghostty` instance, preserving its cleanup identity. Inspect the
    window before typing. Never attach to or stop the default/user session.

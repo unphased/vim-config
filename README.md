@@ -22,6 +22,22 @@ The tracked `zprofile` is the shell bootstrap anchor. On interactive login it
 warns if `~/.zshrc` no longer resolves to `~/.vim/zshrc`, which catches tools
 such as shell-framework installers replacing that link.
 
+lf image previews
+-----------------
+
+On Unix with Cargo and an lf version that supports `tty-write` (r42 tested):
+
+```sh
+make -C ~/.vim install-lf-preview
+lf -config ~/.vim/lfrc
+```
+
+This installs [kitty-preview](https://github.com/unphased/kitty-preview) into
+Cargo's bin directory (`~/.cargo/bin` by default). The lfrc already wires
+preview and cleanup. They look on `PATH` and in `~/.cargo/bin`; no Poppler or
+renderer checkout is needed.
+The same library is linked directly into the dfdu fork.
+
 Herdr
 -----
 

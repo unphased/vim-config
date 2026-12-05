@@ -21,7 +21,7 @@ fn stdout(output: Output) -> String {
 
 fn pdf() -> String {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../jpg-preview/tests/fixtures/pages.pdf")
+        .join("../fixtures/pages.pdf")
         .display()
         .to_string()
 }

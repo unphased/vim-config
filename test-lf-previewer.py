@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run lf's real shell entrypoints in a disposable tty, mocking only rendering.
 
-Codec/protocol/ARW parsing is tested by cargo test in jpg-preview/.
+Codec/protocol/ARW parsing is tested in the kitty-preview repository.
 """
 import os
 import base64
@@ -23,7 +23,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parent
-PDF_FIXTURES = ROOT / "jpg-preview/tests/fixtures"
+PDF_FIXTURES = ROOT / "spikes/image-transport/fixtures"
 IMAGE_ID = "424242"
 
 
@@ -42,14 +42,14 @@ class PreviewTests(unittest.TestCase):
                         TERM="xterm-256color", CALLS=str(self.calls), TMPDIR=str(self.scratch))
         for name in ("TERM_PROGRAM", "KITTY_WINDOW_ID", "HERDR_ENV", "TMUX", "id", "lf_flag_single", "lf_user_preview_command"):
             self.env.pop(name, None)
-        # Copy the entrypoint so PATH selects our stub instead of a local Cargo build.
+        # Use the real entrypoint with the renderer stub on PATH.
         self.previewer = self.bin / "previewer"
         self.previewer.write_bytes((ROOT / "bat-lf-previewer").read_bytes())
         self.previewer.chmod(0o755)
         self.cleaner = self.bin / "cleaner"
         self.cleaner.write_bytes((ROOT / "lf-kitty-cleaner").read_bytes())
         self.cleaner.chmod(0o755)
-        self.stub("jpg-preview", 'printf "%s\\n" "$@" > "$CALLS"; '
+        self.stub("kitty-preview", 'printf "%s\\n" "$@" > "$CALLS"; '
                   'case "$1" in --lf-clear|--lf-forget) exit 0 ;; esac; '
                   'if [ "${RENDER_STATUS:-0}" != 0 ]; then '
                   'printf "decoder error\\n" >&2; exit "$RENDER_STATUS"; fi; printf "RUST_IMAGE"')
@@ -142,7 +142,7 @@ class PreviewTests(unittest.TestCase):
     def test_lf_client_uses_synchronized_renderer_mode(self):
         self.env["id"] = "12345"
         # Graphics use lf's socket; the timing row must remain on preview stdout.
-        self.stub("jpg-preview", 'printf "%s\\n" "$@" > "$CALLS"; printf "total=180ms delivery=150 decode=22\\n"')
+        self.stub("kitty-preview", 'printf "%s\\n" "$@" > "$CALLS"; printf "total=180ms delivery=150 decode=22\\n"')
         result, tty = self.preview()
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, b"total=180ms delivery=150 decode=22\n")
@@ -152,7 +152,7 @@ class PreviewTests(unittest.TestCase):
 
     def test_native_timing_stdout_and_failure_stderr_stay_separate(self):
         self.env["id"] = "12345"
-        self.stub("jpg-preview", 'printf "partial timing\\n"; printf "decoder error\\n" >&2; exit 1')
+        self.stub("kitty-preview", 'printf "partial timing\\n"; printf "decoder error\\n" >&2; exit 1')
         result, tty = self.preview()
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, b"partial timing\n[Image preview failed] decoder error\n")
@@ -160,7 +160,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(result.stderr, b"")
 
     def test_renderer_deadline_reports_timeout_without_writing_pixels(self):
-        self.stub("jpg-preview", "kill -ALRM $$")
+        self.stub("kitty-preview", "kill -ALRM $$")
         result, tty = self.preview(self.pdf)
         self.assertEqual(result.stdout, b"[Image preview timed out]\n")
         self.assertEqual(tty, b"")
@@ -228,10 +228,23 @@ class PreviewTests(unittest.TestCase):
                 self.assertFalse(self.legacy.exists())
 
     def test_missing_renderer_reports_build_command(self):
-        (self.bin / "jpg-preview").unlink()
+        (self.bin / "kitty-preview").unlink()
         result, _ = self.preview()
-        self.assertIn(b"make -C ~/.vim/jpg-preview", result.stdout)
+        self.assertIn(b"make -C ~/.vim install-lf-preview", result.stdout)
         self.assertFalse(self.legacy.exists())
+
+    def test_preview_and_cleaner_find_default_cargo_install_without_path(self):
+        cargo_bin = self.home / ".cargo/bin"
+        cargo_bin.mkdir(parents=True)
+        (self.bin / "kitty-preview").rename(cargo_bin / "kitty-preview")
+        self.env["id"] = "12345"
+        result, tty = self.preview(self.pdf)
+        self.assertEqual(result.stdout, b"RUST_IMAGE")
+        self.assertEqual(tty, b"")
+        result, tty = self.run_script(self.cleaner)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(tty, b"")
+        self.assertEqual(self.calls.read_text().splitlines(), ["--lf-clear", "12345"])
 
     def test_images_bypass_old_bat_warning_cache(self):
         self.env.update(TERM_PROGRAM="herdr", HERDR_ENV="1")
@@ -298,9 +311,8 @@ class PreviewTests(unittest.TestCase):
 class RealLfSmokeTests(unittest.TestCase):
     def test_duplicate_ack_reload_reuses_display_without_resending_kitty_image(self):
         lf = shutil.which("lf")
-        binary = ROOT / "jpg-preview/target/release/jpg-preview"
         self.assertIsNotNone(lf, "install lf before running LF_REAL_SMOKE=1")
-        self.assertTrue(binary.is_file(), "build the release renderer first")
+        self.assertIsNotNone(shutil.which("kitty-preview"), "install kitty-preview first")
         with tempfile.TemporaryDirectory(prefix="lf-receipt-smoke-") as directory:
             root = Path(directory)
             runtime = root / "runtime"
@@ -498,9 +510,9 @@ class RealLfSmokeTests(unittest.TestCase):
 
     def test_large_image_is_uploaded_at_original_resolution_and_placed_by_real_lf(self):
         lf = shutil.which("lf")
-        binary = ROOT / "jpg-preview/target/release/jpg-preview"
+        binary = shutil.which("kitty-preview")
         self.assertIsNotNone(lf, "install lf before running LF_REAL_SMOKE=1")
-        self.assertTrue(binary.is_file(), "build the release renderer first")
+        self.assertIsNotNone(binary, "install kitty-preview first")
         with tempfile.TemporaryDirectory(prefix="lf-smoke-") as directory:
             root = Path(directory)
             runtime = root / "runtime"

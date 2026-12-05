@@ -1,13 +1,14 @@
 HERDR ?= herdr
 HERDR_CONFIG_DIR ?= $(HOME)/.config/herdr
 
-.PHONY: all test bootstrap-herdr install-herdr-config install-herdr-plugins
+.PHONY: all test install-lf-preview bootstrap-herdr install-herdr-config install-herdr-plugins
 
-all: test
-	cargo build --release --locked --manifest-path jpg-preview/Cargo.toml
+all: install-lf-preview test
+
+install-lf-preview:
+	cargo install --locked --git https://github.com/unphased/kitty-preview kitty-preview
 
 test:
-	$(MAKE) -C jpg-preview test
 	bash -n bat-lf-previewer
 	sh -n lf-kitty-cleaner
 	perl -c sony-arw-preview

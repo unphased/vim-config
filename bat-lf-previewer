@@ -45,11 +45,9 @@ case $image_type in
     image/jpeg|image/png|image/x-sony-arw|application/pdf)
         # Only selected files: no speculative decoding/extraction or text cache.
         [[ ${6:-preview} == preload ]] && exit 1
-        script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-        image_preview=$script_dir/jpg-preview/target/release/jpg-preview
-        [[ -x $image_preview ]] || image_preview=$(command -v jpg-preview)
+        image_preview=$(command -v kitty-preview || printf '%s' "$HOME/.cargo/bin/kitty-preview")
         if [[ ! -x $image_preview ]]; then
-            printf '[Image preview requires: make -C ~/.vim/jpg-preview]\n'
+            printf '[Image preview requires kitty-preview: make -C ~/.vim install-lf-preview]\n'
             exit 1
         fi
         # In lf, queue complete image packets on its UI thread. Direct tty

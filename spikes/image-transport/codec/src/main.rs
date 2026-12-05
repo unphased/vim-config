@@ -44,7 +44,7 @@ impl Raster {
             .pixels()
             .all(|p| p[3] == 255)
             .then(|| rgba.pixels().flat_map(|p| [p[0], p[1], p[2]]).collect());
-        // As in jpg-preview, retain the alpha channel for PNGs if the source had one.
+        // As in kitty-preview, retain the alpha channel for PNGs if the source had one.
         let png_layout = if source_has_alpha || rgb.is_none() {
             Layout::Rgba
         } else {
@@ -149,7 +149,7 @@ impl Codec {
             Self::Zlib(Layout::Rgb) => (24, ",o=z"),
             Self::Zlib(Layout::Rgba) => (32, ",o=z"),
         };
-        // Same 3072-byte payload chunks and upload-only framing as jpg-preview.
+        // Same 3072-byte payload chunks and upload-only framing as kitty-preview.
         // Only the raw format/compression keys differ. All m flags are one digit.
         let base64 = base64::encoded_len(payload_len, true).expect("base64 length overflow");
         let chunks = payload_len.div_ceil(3072);
@@ -294,7 +294,7 @@ fn benchmark(
 fn load(input: &str, page: Option<usize>) -> Result<Raster> {
     if let Some(page) = page {
         return Ok(Raster::new(
-            jpg_preview::pdf::rasterize(Path::new(input), page)?.image,
+            kitty_preview::pdf::rasterize(Path::new(input), page)?.image,
             true,
         ));
     }

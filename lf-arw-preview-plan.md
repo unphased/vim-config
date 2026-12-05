@@ -1,8 +1,8 @@
 # Selected-file Sony ARW previews in lf
 
-**Superseded for lf:** `jpg-preview/` now handles JPEG, PNG, and embedded ARW
+**Superseded for lf:** [kitty-preview](https://github.com/unphased/kitty-preview) handles JPEG, PNG, and embedded ARW
 previews entirely in Rust. This records the original Perl implementation; the
-Perl helper remains only for Yazi. See `jpg-preview/README.md` for current usage.
+Perl helper remains only for Yazi. See the renderer repository for current usage.
 
 ## Verified findings
 
