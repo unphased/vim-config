@@ -83,7 +83,7 @@ rex.bind("ctrl+s>l", "pane.focus", { direction = "right" })
 
 rex.bind("ctrl+s>z", "pane.zoom")
 rex.bind("alt+m", "pane.zoom")
-rex.bind("ctrl+m", "pane.zoom")
+-- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
 rex.bind("ctrl+s>-", "pane.split", { direction = "down" })
 rex.bind("ctrl+-", "pane.split", { direction = "down" })
