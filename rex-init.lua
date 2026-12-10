@@ -112,6 +112,9 @@ rex.bind("ctrl+s>y", "pane.copy_id")
 ------------------------------------------------------------------------------
 -- cmd+k resizes up (above), so the session picker moves to shift+cmd+k.
 rex.bind("shift+cmd+k", "session.switch")
+-- Go to Anything. In Rex 1.0.0 it only works with Developer Mode and the
+-- experimental New Quick Switcher on (Settings > Developer).
+rex.bind("cmd+p", "pane.go_to")
 -- herdr's ctrl+tab toggled to the last workspace/tab dwelt on. Navigate Back
 -- goes to the previously focused pane in any tab or session; repeating goes
 -- further back (alt+cmd+] goes forward).
