@@ -1,0 +1,187 @@
+-- Rex config. Migrated from Ghostty (~/.vim/ghostty.conf, ghostty.mac.conf) and
+-- herdr (~/.vim/herdr.toml). Ghostty used to sit outside herdr and turn cmd keys
+-- into alt keys that herdr then acted on; each binding below goes straight to the
+-- action at the end of that chain.
+
+------------------------------------------------------------------------------
+-- Ghostty: shared keybinds (ghostty.conf)
+------------------------------------------------------------------------------
+rex.bind("shift+insert", "pane.paste")                              -- :10
+rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:\x17
+-- :13-16 ctrl+= / ctrl++ / ctrl+0 unbind: Rex binds none of them, so they already
+-- reach the terminal. ctrl+- is herdr's split below.
+
+-- :22-25 goto_split, and herdr's pane-navigator ctrl+h/j/k/l
+rex.bind("ctrl+h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+j", "pane.focus", { direction = "down" })
+rex.bind("ctrl+k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+l", "pane.focus", { direction = "right" })
+
+-- :32-33
+rex.bind("ctrl+pageup", "client.tab.previous")
+rex.bind("ctrl+pagedown", "client.tab.next")
+
+------------------------------------------------------------------------------
+-- Ghostty: macOS keybinds (ghostty.mac.conf)
+------------------------------------------------------------------------------
+-- cmd+. sends alt+. (shell last-argument); replaces Rex's Toggle Activity
+rex.bind("cmd+.", "pane.send_key", { key = "alt+." })
+
+-- cmd+f10 / shift+cmd+f10 send alt+F10 / alt+shift+F10 (tmux next/prev window)
+rex.bind("cmd+f10", "pane.send_key", { key = "alt+f10" })
+rex.bind("shift+cmd+f10", "pane.send_key", { key = "alt+shift+f10" })
+
+-- cmd+shift+[ / ] sent alt+{ / alt+}, which herdr used for previous/next tab
+rex.bind("shift+cmd+[", "client.tab.previous")
+rex.bind("shift+cmd+]", "client.tab.next")
+
+-- Real alt+arrows, not esc+b/f
+rex.bind("alt+left", "pane.send_key", { key = "alt+left" })
+rex.bind("alt+right", "pane.send_key", { key = "alt+right" })
+
+-- cmd+left/right as Home/End
+rex.bind("cmd+left", "pane.send_key", { key = "home" })
+rex.bind("cmd+right", "pane.send_key", { key = "end" })
+
+-- Font size on alt
+rex.bind("alt+=", "client.font.increase")
+rex.bind("alt+shift+=", "client.font.increase")
+rex.bind("alt+-", "client.font.decrease")
+rex.bind("alt+0", "client.font.reset")
+
+-- cmd+h/j/k/l resized a Ghostty split, then fell through as alt+h/j/k/l to herdr's
+-- anchored resize. Rex's pane.resize moves the divider the same way.
+-- DECISION: cmd+h is macOS "Hide" and cmd+m is "Minimize".
+rex.bind("cmd+h", "pane.resize", { direction = "left" })
+rex.bind("cmd+j", "pane.resize", { direction = "down" })
+rex.bind("cmd+k", "pane.resize", { direction = "up" })   -- replaces session picker
+rex.bind("cmd+l", "pane.resize", { direction = "right" })
+rex.bind("cmd+m", "pane.zoom")
+
+-- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
+rex.bind("alt+shift+l", "pane.send_key", { key = "alt+l" })
+
+-- Create splits
+rex.bind("ctrl+alt+shift+h", "pane.split", { direction = "left" })
+rex.bind("ctrl+alt+shift+j", "pane.split", { direction = "down" })
+rex.bind("ctrl+alt+shift+k", "pane.split", { direction = "up" })
+rex.bind("ctrl+alt+shift+l", "pane.split", { direction = "right" })
+rex.bind("ctrl+alt+enter", "pane.zoom")
+
+-- global:cmd+shift+b toggle_quick_terminal
+rex.bind("shift+cmd+b", "client.quick_terminal.toggle")
+
+------------------------------------------------------------------------------
+-- herdr (herdr.toml), prefix ctrl+s
+------------------------------------------------------------------------------
+rex.bind("ctrl+s>ctrl+s", "pane.send_key", { key = "ctrl+s" })
+
+rex.bind("ctrl+s>h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+s>j", "pane.focus", { direction = "down" })
+rex.bind("ctrl+s>k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+s>l", "pane.focus", { direction = "right" })
+
+rex.bind("ctrl+s>z", "pane.zoom")
+rex.bind("alt+m", "pane.zoom")
+rex.bind("ctrl+m", "pane.zoom")
+
+rex.bind("ctrl+s>-", "pane.split", { direction = "down" })
+rex.bind("ctrl+-", "pane.split", { direction = "down" })
+rex.bind("ctrl+s>\\", "pane.split", { direction = "right" })
+rex.bind("ctrl+s>v", "pane.split", { direction = "right" })
+
+-- herdr-resize.sh alt+h/j/k/l
+rex.bind("alt+h", "pane.resize", { direction = "left" })
+rex.bind("alt+j", "pane.resize", { direction = "down" })
+rex.bind("alt+k", "pane.resize", { direction = "up" })
+rex.bind("alt+l", "pane.resize", { direction = "right" })
+rex.bind("ctrl+s>alt+l", "pane.send_key", { key = "alt+l" })
+
+-- pane-navigator previous/next tab
+rex.bind("alt+shift+[", "client.tab.previous")
+rex.bind("alt+shift+]", "client.tab.next")
+rex.bind("ctrl+s>p", "client.tab.previous")
+rex.bind("ctrl+s>n", "client.tab.next")
+
+-- move-pane-new-tab and copy-pane-id plugins
+rex.bind("ctrl+s>space", "pane.move_to_new_tab")
+rex.bind("ctrl+s>y", "pane.copy_id")
+
+------------------------------------------------------------------------------
+-- Decisions (2026-12-10)
+------------------------------------------------------------------------------
+-- cmd+k resizes up (above), so the session picker moves to shift+cmd+k.
+rex.bind("shift+cmd+k", "session.switch")
+-- herdr's ctrl+tab toggled to the last workspace/tab dwelt on. Navigate Back
+-- goes to the previously focused pane in any tab or session; repeating goes
+-- further back (alt+cmd+] goes forward).
+rex.bind("ctrl+tab", "client.navigate.back")
+
+------------------------------------------------------------------------------
+-- herdr local.agent-history "open": agent history beside the focused pane
+------------------------------------------------------------------------------
+local TERMINAL = "com.superlogical.terminal"
+
+-- rex.block(...) handles are not callable in Rex 1.0.1; use rex.block.call.
+local function term_call(block_id, method, args)
+  local a = args or {}
+  a.block_id = block_id
+  return rex.block.call(TERMINAL, method, a)
+end
+
+-- OSC 7 reports file://host/path with percent-encoding.
+local function path_from_pwd(url)
+  if type(url) ~= "string" or url == "" then return nil end
+  local path = url:match("^file://[^/]*(/.*)$") or url
+  return (path:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+
+-- AGENT:KIND:VALUE for agent-history, from the record Rex would resume.
+local function session_selector(block_id)
+  local res = term_call(block_id, "program_resume_records")
+  for _, r in ipairs(res and res.records or {}) do
+    if r.chosen and r.command then
+      local c = r.command
+      for i = 1, #c - 1 do
+        if r.program == "claude" and c[i] == "--resume" then return "claude:id:" .. c[i + 1] end
+        if r.program == "codex" and c[i] == "resume" then return "codex:id:" .. c[i + 1] end
+      end
+    end
+  end
+  return nil
+end
+
+rex.action{
+  name = "agent_history_beside",
+  title = "Open Agent History Beside",
+  category = "Agents",
+  keywords = "agent history aghist sessions claude codex pi herdr",
+  run = function(ctx)
+    local id = ctx.block_id
+    local cwd = path_from_pwd((term_call(id, "pwd") or {}).pwd)
+    if not cwd then
+      local p = term_call(id, "process") or {}
+      cwd = (p.foreground or {}).cwd or (p.child or {}).cwd
+    end
+    -- Split along the pane's longer side, measured in pixels.
+    local s = term_call(id, "size") or {}
+    local wide = (s.columns or 0) * (s.cell_width_px or 1) >= (s.rows or 0) * (s.cell_height_px or 2)
+    local cmd = { os.getenv("HOME") .. "/util/agent-history" }
+    local selector = session_selector(id)
+    if selector then
+      table.insert(cmd, "--select-session"); table.insert(cmd, selector)
+      table.insert(cmd, "--only-session")
+    end
+    return rex.session.new_split{
+      anchor_id = id,
+      direction = wide and "horizontal" or "vertical",
+      side = "after",
+      focus = true,
+      layout = rex.layout.block{
+        flavor = TERMINAL .. ".shell",
+        options = { command = cmd, cwd = cwd },
+      },
+    }
+  end,
+}
+rex.bind("ctrl+shift+a", "agent_history_beside")

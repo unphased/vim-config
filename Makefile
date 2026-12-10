@@ -1,7 +1,9 @@
 HERDR ?= herdr
 HERDR_CONFIG_DIR ?= $(HOME)/.config/herdr
+REX ?= rex
+REX_CONFIG_DIR ?= $(HOME)/.config/rex
 
-.PHONY: all test install-lf-preview bootstrap-herdr install-herdr-config install-herdr-plugins
+.PHONY: all test install-lf-preview bootstrap-herdr install-herdr-config install-herdr-plugins install-rex-config
 
 all: install-lf-preview test
 
@@ -15,6 +17,7 @@ test:
 	python3 test-sony-arw-preview.py
 	python3 test-lf-previewer.py
 	zsh -n zprofile
+	@if command -v "$(REX)" >/dev/null 2>&1; then REX_CONFIG="$(CURDIR)/rex-init.lua" "$(REX)" config check >/dev/null; else echo "skipping rex config check: $(REX) not found"; fi
 	zsh -n zshrc zsh/herdr-machine-background.zsh nvim/shell/nvim-bgcolor.zsh test-git-cli-helpers.zsh test-git-log-args.zsh test-herdr-machine-background.zsh test-nvim-bgcolor-hook.zsh
 	sh -n herdr-focus.sh herdr-resize.sh herdr-sidebar-resize.sh herdr-session-context.sh ssh-server-security-check.sh ghostty-quickdash.sh ghostty-quickdash-ssh-log.sh ghostty-quickdash-ssh-active.sh herdr-plugins/copy-pane-id/move-pane-new-workspace.sh herdr-plugins/move-pane-new-tab/move-pane-new-tab.sh
 	sh -n linux-vt-install.sh linux-vt-startup.sh linux-vt-font-select.sh test-linux-vt.sh
@@ -55,3 +58,11 @@ install-herdr-config:
 
 install-herdr-plugins: install-herdr-config
 	HERDR="$(HERDR)" ./herdr-plugins/install.sh
+
+install-rex-config:
+	@mkdir -p "$(REX_CONFIG_DIR)"
+	@if [ ! -e "$(REX_CONFIG_DIR)/init.lua" ] && [ ! -L "$(REX_CONFIG_DIR)/init.lua" ]; then \
+		ln -s "$(CURDIR)/rex-init.lua" "$(REX_CONFIG_DIR)/init.lua"; \
+	else \
+		echo "keeping existing $(REX_CONFIG_DIR)/init.lua"; \
+	fi
