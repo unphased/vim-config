@@ -49,13 +49,12 @@ rex.bind("alt+shift+=", "client.font.increase")
 rex.bind("alt+-", "client.font.decrease")
 rex.bind("alt+0", "client.font.reset")
 
--- cmd+h/j/k/l resized a Ghostty split, then fell through as alt+h/j/k/l to herdr's
--- anchored resize. Rex's pane.resize moves the divider the same way.
--- DECISION: cmd+h is macOS "Hide" and cmd+m is "Minimize".
-rex.bind("cmd+h", "pane.resize", { direction = "left" })
-rex.bind("cmd+j", "pane.resize", { direction = "down" })
-rex.bind("cmd+k", "pane.resize", { direction = "up" })   -- replaces session picker
-rex.bind("cmd+l", "pane.resize", { direction = "right" })
+-- Match Cmd and Alt resize steps: 2% of the split, not Rex's default 5%.
+local resize_step = 2
+rex.bind("cmd+h", "pane.resize", { direction = "left", amount = resize_step })
+rex.bind("cmd+j", "pane.resize", { direction = "down", amount = resize_step })
+rex.bind("cmd+k", "pane.resize", { direction = "up", amount = resize_step })   -- replaces session picker
+rex.bind("cmd+l", "pane.resize", { direction = "right", amount = resize_step })
 rex.bind("cmd+m", "pane.zoom")
 
 -- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
@@ -90,11 +89,11 @@ rex.bind("ctrl+-", "pane.split", { direction = "down" })
 rex.bind("ctrl+s>\\", "pane.split", { direction = "right" })
 rex.bind("ctrl+s>v", "pane.split", { direction = "right" })
 
--- Alt+h/j/k/l moves the divider by 2% of the split instead of the default 5%.
-rex.bind("alt+h", "pane.resize", { direction = "left", amount = 2 })
-rex.bind("alt+j", "pane.resize", { direction = "down", amount = 2 })
-rex.bind("alt+k", "pane.resize", { direction = "up", amount = 2 })
-rex.bind("alt+l", "pane.resize", { direction = "right", amount = 2 })
+-- Alt+h/j/k/l uses the same resize step as Cmd+h/j/k/l.
+rex.bind("alt+h", "pane.resize", { direction = "left", amount = resize_step })
+rex.bind("alt+j", "pane.resize", { direction = "down", amount = resize_step })
+rex.bind("alt+k", "pane.resize", { direction = "up", amount = resize_step })
+rex.bind("alt+l", "pane.resize", { direction = "right", amount = resize_step })
 rex.bind("ctrl+s>alt+l", "pane.send_key", { key = "alt+l" })
 
 -- pane-navigator previous/next tab
