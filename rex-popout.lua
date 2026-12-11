@@ -16,7 +16,7 @@
 local M = {}
 
 M.bounds = { 0.05, 0.05, 0.9, 0.9 }
-M.frames, M.duration = 12, 0.2 -- frames = 0 jumps straight there
+M.frames, M.duration = 6, 0.12 -- frames = 0 jumps straight there
 
 local tag = "popped out "
 
