@@ -6,10 +6,13 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 import tempfile
+import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parent
 SPEC = importlib.util.spec_from_file_location("ssh_active", ROOT / "ghostty-quickdash-ssh-active.py")
@@ -59,7 +62,9 @@ class LogTests(unittest.TestCase):
         with patch.object(Path, "open", side_effect=AssertionError("reread unchanged log")):
             self.assertEqual(len(self.poll()), 1)
         self.append(event(pid="43", host="second"))
-        self.poll()
+        with patch.object(self.log, "consume", wraps=self.log.consume) as consume:
+            self.poll()
+            self.assertEqual(consume.call_count, 1)
         self.assertGreater(self.log.offset, offset)
         self.assertEqual(list(self.log.live), ["42", "43"])
 
@@ -91,6 +96,22 @@ class LogTests(unittest.TestCase):
         self.path.write_text(event(pid="45", host="rewritten-and-larger-than-before"))
         self.assertEqual([row["host"] for row in self.poll()], ["rewritten-and-larger-than-before"])
 
+    def test_regrown_rewrite_with_matching_tail_checks_prefix_too(self):
+        before = event(host="host", padding="x" * 100)
+        self.append(before)
+        self.poll()
+        after = before.replace("ssh_pid=42", "ssh_pid=43")
+        self.assertEqual(before[-64:], after[-64:])
+        self.path.write_text(after + event(pid="44", host="appended"))
+        self.poll()
+        self.assertEqual(list(self.log.live), ["43", "44"])
+
+    def test_pidless_connect_stays_visible_until_expiry(self):
+        self.append(event(pid="", host="unknown-pid"))
+        self.assertEqual(self.poll()[0]["host"], "unknown-pid")
+        self.assertTrue(next(iter(self.log.live)).startswith("line-"))
+        self.assertEqual(self.poll(NOW + 901), [])
+
     def test_reused_pid_resets_metadata_and_missing_pid_uses_chain(self):
         self.append(event(host="old", user="old-user"))
         self.poll()
@@ -104,6 +125,33 @@ class LogTests(unittest.TestCase):
         self.append("broken\ttype=ssh_connect\tssh_pid=42\n")
         self.append(event("other"))
         self.assertEqual(self.poll(), [])
+
+    def test_narrow_clip_and_target_fallback(self):
+        self.assertEqual(panel.clip("abcdef", 1), "a")
+        self.assertEqual(panel.clip("abcdef", 2), "ab")
+        self.append(event(targets="server:2222,backup:22"))
+        self.poll()
+        output = io.StringIO()
+        with patch.object(panel.sys, "stdout", output):
+            panel.render(self.log, NOW, 100)
+        self.assertIn("server", output.getvalue())
+        self.assertNotIn(":2222", output.getvalue())
+
+    def test_origin_lookup_is_lazy_cached_and_reclipped_on_resize(self):
+        self.append(event(process_chain="ssh[42] <- bash[7]"))
+        self.poll()
+        with patch.object(panel.sys, "stdout", io.StringIO()), patch.object(
+            panel, "render_origin", return_value="bash[7:long-script-name.sh]"
+        ) as describe:
+            panel.render(self.log, NOW, 68)
+            describe.assert_not_called()
+            panel.render(self.log, NOW, 80)
+            panel.render(self.log, NOW, 120)
+            describe.assert_called_once()
+            self.append(event("request", process_chain="ssh[42] <- bash[8]"))
+            self.poll()
+            panel.render(self.log, NOW, 120)
+            self.assertEqual(describe.call_count, 2)
 
     def test_once_wrapper_output_and_overflow(self):
         age = NOW - int(datetime.now(timezone.utc).timestamp())
@@ -130,6 +178,26 @@ class AttachmentTests(unittest.TestCase):
             self.assertEqual(panel.terminal_state(), (False, 186))
             self.assertIn("#{session_attached}", run.call_args.args[0][-1])
             self.assertIn("#{pane_width}", run.call_args.args[0][-1])
+
+    def test_once_still_renders_when_detached(self):
+        log = Mock()
+        with patch.object(panel, "terminal_state", return_value=(False, 100)), patch.object(
+            panel, "render"
+        ) as render, patch.object(panel.time, "sleep", side_effect=AssertionError("once must exit")):
+            panel.watch(log, once=True)
+        log.poll.assert_called_once()
+        render.assert_called_once()
+
+    def test_transient_tmux_failure_retains_detached_state(self):
+        detached = subprocess.CompletedProcess([], 0, "0 186\n", "")
+        for failure in (subprocess.TimeoutExpired("tmux", 1),
+                        subprocess.CompletedProcess([], 0, "bad reply\n", "")):
+            with self.subTest(failure=failure), patch.dict(os.environ, {"TMUX_PANE": "%3"}), patch.object(
+                panel.subprocess, "run", side_effect=[detached, failure]
+            ):
+                attached, _ = panel.terminal_state()
+                self.assertFalse(attached)
+                self.assertFalse(panel.terminal_state(attached)[0])
 
     def test_missing_tmux_fails_open(self):
         with patch.dict(os.environ, {"TMUX_PANE": "%3"}), patch.object(
@@ -160,13 +228,73 @@ class AttachmentTests(unittest.TestCase):
                 if ticks == 4:
                     raise KeyboardInterrupt
 
-            with patch.object(panel, "terminal_state", side_effect=lambda: next(states)), patch.object(
+            with patch.object(panel, "terminal_state", side_effect=lambda _last: next(states)), patch.object(
                 panel.time, "sleep", side_effect=sleep
             ), patch.object(panel.time, "time", return_value=NOW), patch.object(panel.sys, "stdout", output):
                 with self.assertRaises(KeyboardInterrupt):
                     panel.watch(log)
             self.assertEqual(log.live, {})
             self.assertIn("clear", output.getvalue())
+
+
+@unittest.skipUnless(shutil.which("tmux"), "tmux not installed")
+class TmuxSmokeTests(unittest.TestCase):
+    def test_real_detach_reattach_without_touching_user_sessions(self):
+        with tempfile.TemporaryDirectory(prefix="ssh-panel-") as directory:
+            path = Path(directory) / "ssh.tsv"
+            age = NOW - int(time.time())
+            path.write_text(event(age=age, host="before-attach"))
+            tmux = ["tmux", "-S", str(Path(directory) / "tmux.sock")]
+
+            def run(*args):
+                return subprocess.check_output([*tmux, *args], text=True, stderr=subprocess.DEVNULL)
+
+            def capture():
+                return run("capture-pane", "-p", "-t", "panel")
+
+            def wait_for(predicate):
+                deadline = time.monotonic() + 6
+                while time.monotonic() < deadline:
+                    if predicate():
+                        return
+                    time.sleep(0.05)
+                self.fail("tmux condition timed out; pane: " + capture())
+
+            client = None
+            try:
+                command = shlex.join(["sh", str(ROOT / "ghostty-quickdash-ssh-active.sh"), str(path)])
+                run("-f", "/dev/null", "new-session", "-d", "-s", "panel", "-x", "120", "-y", "20", command)
+                time.sleep(1.2)
+                self.assertEqual(capture().strip(), "")
+                with tempfile.TemporaryFile() as output:
+                    def attach():
+                        return subprocess.Popen([*tmux, "-C", "attach-session", "-t", "panel"],
+                                                stdin=subprocess.PIPE, stdout=output, stderr=output)
+
+                    client = attach()
+                    wait_for(lambda: "before-attach" in capture())
+                    client.terminate()
+                    client.wait(timeout=3)
+                    client.stdin.close()
+                    wait_for(lambda: run("display-message", "-p", "-t", "panel", "#{session_attached}").strip() == "0")
+                    # Allow an in-flight attached frame to finish before checking suspension.
+                    time.sleep(1.1)
+                    with path.open("a") as stream:
+                        stream.write(event("disconnect", age=age))
+                        stream.write(event(pid="43", age=age, host="after-reattach"))
+                    time.sleep(1.2)
+                    self.assertIn("before-attach", capture())
+                    self.assertNotIn("after-reattach", capture())
+                    client = attach()
+                    wait_for(lambda: "after-reattach" in capture())
+                    self.assertNotIn("before-attach", capture())
+            finally:
+                if client is not None:
+                    if client.poll() is None:
+                        client.terminate()
+                    client.wait(timeout=3)
+                    client.stdin.close()
+                subprocess.run([*tmux, "kill-server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 if __name__ == "__main__":
