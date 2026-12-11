@@ -1,0 +1,20 @@
+[cache]
+# Budget for reclaimable global cache blobs, not a cap on all worktree targets.
+local_max_size = "10GiB"
+
+# Each worktree keeps its own working set; history belongs in the shared cache.
+auto_clean_superseded_executables = 4
+auto_clean_unused_units_days = 7
+auto_clean_idle_targets_days = 14
+auto_clean_orphaned_targets = true
+
+# Keep the union of recently used build/check/test/feature variants, rather than
+# pruning against one recorded build/check command's scope.
+target_liveness = false
+
+# Share compatible dependencies with new worktrees; private incremental state
+# stays local to each target directory (CoW clones may share unchanged blocks).
+seed_new_targets = true
+
+# Do not let low-space recovery delete additional targets ahead of these ages.
+auto_recover_targets = false

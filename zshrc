@@ -448,6 +448,12 @@ if command -v fzf >/dev/null 2>&1; then
   source <(fzf --zsh)
 fi
 
+# Cargo target leases and new-worktree dependency seeding need the Cargo shim,
+# in addition to rustc-wrapper. Keep the real toolchains behind it on PATH.
+if [[ -x "$HOME/.local/lib/kache/cargo-shim/cargo" ]]; then
+  path=("$HOME/.local/lib/kache/cargo-shim" $path)
+fi
+
 # Live local sshd security-stance check. Runs on every interactive startup;
 # loud red banner on any of: passwordauthentication, kbdinteractiveauthentication,
 # permitrootlogin, pubkeyauthentication being off-policy. Dismissable via
