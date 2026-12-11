@@ -16,6 +16,7 @@ test:
 	perl -c sony-arw-preview
 	python3 test-sony-arw-preview.py
 	python3 test-lf-previewer.py
+	python3 test-ghostty-quickdash-ssh-active.py
 	zsh -n zprofile
 	@if command -v "$(REX)" >/dev/null 2>&1; then REX_CONFIG="$(CURDIR)/rex-init.lua" "$(REX)" config check >/dev/null; else echo "skipping rex config check: $(REX) not found"; fi
 	zsh -n zshrc zsh/herdr-machine-background.zsh nvim/shell/nvim-bgcolor.zsh test-git-cli-helpers.zsh test-git-log-args.zsh test-herdr-machine-background.zsh test-nvim-bgcolor-hook.zsh
