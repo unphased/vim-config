@@ -69,6 +69,19 @@ rex.action{
 rex.bind("cmd+m", "pane_popout")
 rex.bind("cmd+shift+m", "pane.zoom")  -- native full zoom
 
+-- Screenshot the focused pane to the clipboard; each shot is kept and logged
+-- (sha256, pane, cwd, screen text) in ~/.local/state/rex-shots/shots.jsonl.
+rex.action{
+  name = "pane_screenshot",
+  title = "Screenshot Pane to Clipboard",
+  category = "Pane",
+  keywords = "capture image png copy",
+  run = function(ctx)
+    return rex.exec.start({ os.getenv("HOME") .. "/util/rex-pane-shot", ctx.block_id }, { detach = true }) ~= nil
+  end,
+}
+rex.bind("cmd+shift+s", "pane_screenshot")
+
 -- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
 rex.bind("alt+shift+l", "pane.send_key", { key = "alt+l" })
 
