@@ -84,6 +84,8 @@ class SSHLog:
             pid = f"line-{self.offset}"
         if not pid:
             return
+        metadata = {key: fields[key] for key in ("user", "host", "alias", "cwd", "process_chain", "targets")
+                    if fields.get(key)}
         if kind == "ssh_disconnect":
             self.live.pop(pid, None)
         elif kind == "ssh_connect":
@@ -97,9 +99,9 @@ class SSHLog:
             if now - started > MAX_AGE:
                 return
             self.live.pop(pid, None)  # A reused PID is a new connection, not enrichment.
-            self.live[pid] = {**fields, "ssh_pid": pid, "started": started}
+            self.live[pid] = {**metadata, "ssh_pid": pid, "started": started}
         elif pid in self.live:
-            self.live[pid].update({key: value for key, value in fields.items() if value})
+            self.live[pid].update(metadata)
 
 
 def terminal_state(last_attached=True):
@@ -204,7 +206,7 @@ def watch(log, once=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true")
-    state = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     parser.add_argument("log", nargs="?", type=Path, default=state / "quickdash/ssh-connections.tsv")
     args = parser.parse_args()
     if not args.log.exists():

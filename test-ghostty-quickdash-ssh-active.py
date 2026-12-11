@@ -55,6 +55,32 @@ class LogTests(unittest.TestCase):
         self.append(event("disconnect"))
         self.assertEqual(self.poll(), [])
 
+    def test_log_fields_cannot_override_lifecycle_or_render_cache(self):
+        self.append(event(host="host", _origin_chain="spoofed"))
+        self.poll()
+        self.assertNotIn("_origin_chain", self.log.live["42"])
+        self.append(event("request", alias="enriched", started="not-a-number", _origin="spoofed"))
+        row = self.poll()[0]
+        self.assertEqual(row["started"], NOW)
+        self.assertEqual(row["alias"], "enriched")
+        self.assertNotIn("_origin", row)
+
+    def test_empty_xdg_state_home_uses_home_default_and_env_once(self):
+        home = Path(self.temp.name) / "home"
+        path = home / ".local/state/quickdash/ssh-connections.tsv"
+        path.parent.mkdir(parents=True)
+        age = NOW - int(time.time())
+        path.write_text(event(age=age, host="default-state-dir"))
+        result = subprocess.run(
+            ["sh", str(ROOT / "ghostty-quickdash-ssh-active.sh")],
+            cwd=self.temp.name,
+            env={**os.environ, "HOME": str(home), "XDG_STATE_HOME": "", "SSH_ACTIVE_ONCE": "1"},
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("default-state-dir", result.stdout)
+        self.assertFalse((Path(self.temp.name) / "quickdash").exists())
+
     def test_unchanged_log_is_not_reopened_and_append_keeps_offset(self):
         self.append(event(host="first"))
         self.poll()
@@ -140,13 +166,22 @@ class LogTests(unittest.TestCase):
     def test_origin_lookup_is_lazy_cached_and_reclipped_on_resize(self):
         self.append(event(process_chain="ssh[42] <- bash[7]"))
         self.poll()
-        with patch.object(panel.sys, "stdout", io.StringIO()), patch.object(
+        output = io.StringIO()
+        with patch.object(panel.sys, "stdout", output), patch.object(
             panel, "render_origin", return_value="bash[7:long-script-name.sh]"
         ) as describe:
             panel.render(self.log, NOW, 68)
             describe.assert_not_called()
+            self.assertNotIn("bash[", output.getvalue())
+            output.truncate(0)
+            output.seek(0)
             panel.render(self.log, NOW, 80)
+            self.assertIn("bash[7:lon..", output.getvalue())
+            self.assertNotIn("long-script-name.sh", output.getvalue())
+            output.truncate(0)
+            output.seek(0)
             panel.render(self.log, NOW, 120)
+            self.assertIn("bash[7:long-script-name.sh]", output.getvalue())
             describe.assert_called_once()
             self.append(event("request", process_chain="ssh[42] <- bash[8]"))
             self.poll()
