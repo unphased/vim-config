@@ -55,7 +55,18 @@ rex.bind("cmd+h", "pane.resize", { direction = "left", amount = resize_step })
 rex.bind("cmd+j", "pane.resize", { direction = "down", amount = resize_step })
 rex.bind("cmd+k", "pane.resize", { direction = "up", amount = resize_step })   -- replaces session picker
 rex.bind("cmd+l", "pane.resize", { direction = "right", amount = resize_step })
-rex.bind("cmd+m", "pane.zoom")
+-- Pop out instead of zoom: the pane floats over 90% of the window with the
+-- other panes visible around it; again puts it back exactly (rex-popout.lua).
+local popout = dofile(os.getenv("HOME") .. "/.vim/rex-popout.lua")
+rex.action{
+  name = "pane_popout",
+  title = "Pop Out Pane",
+  description = "Float the pane over most of the window, or put it back.",
+  category = "Pane",
+  keywords = "zoom maximize float",
+  run = function(ctx) return popout.toggle(ctx.session_id, ctx.block_id) end,
+}
+rex.bind("cmd+m", "pane_popout")
 
 -- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
 rex.bind("alt+shift+l", "pane.send_key", { key = "alt+l" })
@@ -65,7 +76,7 @@ rex.bind("ctrl+alt+shift+h", "pane.split", { direction = "left" })
 rex.bind("ctrl+alt+shift+j", "pane.split", { direction = "down" })
 rex.bind("ctrl+alt+shift+k", "pane.split", { direction = "up" })
 rex.bind("ctrl+alt+shift+l", "pane.split", { direction = "right" })
-rex.bind("ctrl+alt+enter", "pane.zoom")
+rex.bind("ctrl+alt+enter", "pane.zoom")  -- plain full zoom
 
 -- global:cmd+shift+b toggle_quick_terminal
 rex.bind("shift+cmd+b", "client.quick_terminal.toggle")
@@ -80,8 +91,8 @@ rex.bind("ctrl+s>j", "pane.focus", { direction = "down" })
 rex.bind("ctrl+s>k", "pane.focus", { direction = "up" })
 rex.bind("ctrl+s>l", "pane.focus", { direction = "right" })
 
-rex.bind("ctrl+s>z", "pane.zoom")
-rex.bind("alt+m", "pane.zoom")
+rex.bind("ctrl+s>z", "pane_popout")
+rex.bind("alt+m", "pane_popout")
 -- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
 rex.bind("ctrl+s>-", "pane.split", { direction = "down" })
