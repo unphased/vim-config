@@ -67,6 +67,7 @@ rex.action{
   run = function(ctx) return popout.toggle(ctx.session_id, ctx.block_id) end,
 }
 rex.bind("cmd+m", "pane_popout")
+rex.bind("cmd+shift+m", "pane.zoom")  -- native full zoom
 
 -- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
 rex.bind("alt+shift+l", "pane.send_key", { key = "alt+l" })
