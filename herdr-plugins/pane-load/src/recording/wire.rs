@@ -4141,7 +4141,9 @@ mod tests {
         let compact: String = s.chars().filter(|c| !c.is_whitespace()).collect();
         compact
             .as_bytes()
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .filter_map(|pair| {
                 let text = std::str::from_utf8(pair).ok()?;
                 u8::from_str_radix(text, 16).ok()

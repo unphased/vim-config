@@ -1871,7 +1871,7 @@ fn decode_hex_32(text: &str) -> Result<[u8; 32]> {
         return Err("invalid SHA-256 text length".into());
     }
     let mut output = [0u8; 32];
-    for (index, pair) in text.as_bytes().chunks_exact(2).enumerate() {
+    for (index, pair) in text.as_bytes().as_chunks::<2>().0.iter().enumerate() {
         let high = hex_nibble(pair[0]).ok_or_else(|| "invalid SHA-256 text".to_string())?;
         let low = hex_nibble(pair[1]).ok_or_else(|| "invalid SHA-256 text".to_string())?;
         output[index] = (high << 4) | low;

@@ -256,7 +256,7 @@ os.execvp(args[0], args)
         self.assertEqual(launch[launch.index("--cwd") + 1], self.pane["cwd"])
         self.assertEqual(self.launch_env(launch)["AGHIST_SELECT_SESSION"], "")
 
-    def test_pane_entrypoint_executes_history_with_one_literal_selector_argument(self):
+    def test_pane_entrypoint_executes_history_with_literal_selector_and_session_scope(self):
         selector = "pi:path:/tmp/session:spaces $(touch nope).jsonl"
         result = self.invoke(
             "--run",
@@ -264,10 +264,10 @@ os.execvp(args[0], args)
             AGHIST_BIN_PATH=str(self.bin / "agent-history"),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls(), [{"argv": ["--select-session", selector], "cwd": str(ROOT)}])
+        self.assertEqual(self.calls(), [{"argv": ["--select-session", selector, "--only-session"], "cwd": str(ROOT)}])
         self.assertEqual(json.loads(self.capture_log.read_text()), [
             "--pid-prefix-dir", self.env["TERMPLEX_CAPTURE_DIR"], "--",
-            str(self.bin / "agent-history"), "--select-session", selector,
+            str(self.bin / "agent-history"), "--select-session", selector, "--only-session",
         ])
 
     def test_direct_entrypoint_keeps_project_cwd_outside_plugin_directory(self):
@@ -279,7 +279,7 @@ os.execvp(args[0], args)
             capture_output=True, text=True, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls(), [{"argv": ["--select-session", selector], "cwd": str(self.root.resolve())}])
+        self.assertEqual(self.calls(), [{"argv": ["--select-session", selector, "--only-session"], "cwd": str(self.root.resolve())}])
 
     def test_real_recorder_creates_artifacts_for_direct_history_entrypoint(self):
         recorder = Path.home() / "termplex/release/term-capture"

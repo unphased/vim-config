@@ -78,9 +78,11 @@ marker = {'token': '$aghist_relation', 'fg': '#89dceb', 'bold': True, 'dim': Fal
 sidebar = config['ui']['sidebar']
 space_markers = {item['token']: item for item in sidebar['spaces']['rows'][0] if isinstance(item, dict)}
 primary = space_markers['$ctrl_tab_target']
-fallback = space_markers['$ctrl_tab_fallback']
-assert fallback['fg'] == primary['fg'] and fallback['dim'] is True
-assert fallback.get('bold', False) is False, 'Fallback glyph should be dimmer than the primary'
+assert primary['bold'] is True and primary['fg'] == '#f9e2af'
+assert '$ctrl_tab_fallback' not in space_markers, 'Recency navigation uses a single return-point marker'
+toggle = [command for command in commands if command['key'] == 'ctrl+tab']
+assert len(toggle) == 1 and toggle[0]['type'] == 'plugin_action'
+assert toggle[0]['command'] == 'local.pane-navigator.toggle', 'Ctrl-Tab belongs to the recency tracker'
 row_sets = {
     'agents default': sidebar['agents']['rows'],
     **sidebar['agents']['rows_by_agent'],
