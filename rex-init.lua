@@ -90,11 +90,11 @@ rex.bind("ctrl+-", "pane.split", { direction = "down" })
 rex.bind("ctrl+s>\\", "pane.split", { direction = "right" })
 rex.bind("ctrl+s>v", "pane.split", { direction = "right" })
 
--- herdr-resize.sh alt+h/j/k/l
-rex.bind("alt+h", "pane.resize", { direction = "left" })
-rex.bind("alt+j", "pane.resize", { direction = "down" })
-rex.bind("alt+k", "pane.resize", { direction = "up" })
-rex.bind("alt+l", "pane.resize", { direction = "right" })
+-- Alt+h/j/k/l moves the divider by 2% of the split instead of the default 5%.
+rex.bind("alt+h", "pane.resize", { direction = "left", amount = 2 })
+rex.bind("alt+j", "pane.resize", { direction = "down", amount = 2 })
+rex.bind("alt+k", "pane.resize", { direction = "up", amount = 2 })
+rex.bind("alt+l", "pane.resize", { direction = "right", amount = 2 })
 rex.bind("ctrl+s>alt+l", "pane.send_key", { key = "alt+l" })
 
 -- pane-navigator previous/next tab
