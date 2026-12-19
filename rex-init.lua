@@ -13,8 +13,19 @@ rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:
 
 -- :22-25 goto_split, and herdr's pane-navigator ctrl+h/j/k/l
 rex.bind("ctrl+h", "pane.focus", { direction = "left" })
-rex.bind("ctrl+j", "pane.focus", { direction = "down" })
-rex.bind("ctrl+k", "pane.focus", { direction = "up" })
+rex.bind("ctrl+j", "pane_focus_down_or_tab")
+-- ctrl+k / ctrl+j past the top / bottom pane go on to the previous / next tab.
+local edge_nav = dofile(os.getenv("HOME") .. "/.vim/rex-edge-nav.lua")
+for dir, tab in pairs{ up = "Previous", down = "Next" } do
+  rex.action{
+    name = "pane_focus_" .. dir .. "_or_tab",
+    title = "Focus Pane " .. (dir == "up" and "Above" or "Below") .. " or " .. tab .. " Tab",
+    category = "Pane",
+    keywords = "navigate tab " .. dir,
+    run = function(ctx) return edge_nav.run(ctx, dir) end,
+  }
+end
+rex.bind("ctrl+k", "pane_focus_up_or_tab")
 rex.bind("ctrl+l", "pane.focus", { direction = "right" })
 
 -- :32-33
@@ -96,40 +107,27 @@ rex.bind("ctrl+alt+enter", "pane.zoom")  -- plain full zoom
 rex.bind("shift+cmd+b", "client.quick_terminal.toggle")
 
 ------------------------------------------------------------------------------
--- herdr (herdr.toml), prefix ctrl+s
+-- herdr (herdr.toml) carry-overs. Its ctrl+s prefix chords were dropped
+-- 2026-12-13: ctrl+s goes to programs again (e.g. Claude Code's stash).
 ------------------------------------------------------------------------------
-rex.bind("ctrl+s>ctrl+s", "pane.send_key", { key = "ctrl+s" })
 
-rex.bind("ctrl+s>h", "pane.focus", { direction = "left" })
-rex.bind("ctrl+s>j", "pane.focus", { direction = "down" })
-rex.bind("ctrl+s>k", "pane.focus", { direction = "up" })
-rex.bind("ctrl+s>l", "pane.focus", { direction = "right" })
-
-rex.bind("ctrl+s>z", "pane_popout")
 rex.bind("alt+m", "pane_popout")
 -- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
-rex.bind("ctrl+s>-", "pane.split", { direction = "down" })
 rex.bind("ctrl+-", "pane.split", { direction = "down" })
-rex.bind("ctrl+s>\\", "pane.split", { direction = "right" })
-rex.bind("ctrl+s>v", "pane.split", { direction = "right" })
 
 -- Alt+h/j/k/l uses the same resize step as Cmd+h/j/k/l.
 rex.bind("alt+h", "pane.resize", { direction = "left", amount = resize_step })
 rex.bind("alt+j", "pane.resize", { direction = "down", amount = resize_step })
 rex.bind("alt+k", "pane.resize", { direction = "up", amount = resize_step })
 rex.bind("alt+l", "pane.resize", { direction = "right", amount = resize_step })
-rex.bind("ctrl+s>alt+l", "pane.send_key", { key = "alt+l" })
 
 -- pane-navigator previous/next tab
 rex.bind("alt+shift+[", "client.tab.previous")
 rex.bind("alt+shift+]", "client.tab.next")
-rex.bind("ctrl+s>p", "client.tab.previous")
-rex.bind("ctrl+s>n", "client.tab.next")
 
--- move-pane-new-tab and copy-pane-id plugins
-rex.bind("ctrl+s>space", "pane.move_to_new_tab")
-rex.bind("ctrl+s>y", "pane.copy_id")
+-- move-pane-new-tab and copy-pane-id plugins: no keys since the ctrl+s
+-- prefix went; Move Pane to New Tab and Copy Pane ID are in the palette.
 
 ------------------------------------------------------------------------------
 -- Decisions (2026-12-10)
@@ -141,8 +139,9 @@ rex.bind("shift+cmd+k", "session.switch")
 rex.bind("cmd+p", "pane.go_to")
 -- herdr's ctrl+tab toggled to the last workspace/tab dwelt on. Navigate Back
 -- goes to the previously focused pane in any tab or session; repeating goes
--- further back (alt+cmd+] goes forward).
+-- further back; ctrl+shift+tab (or alt+cmd+]) goes forward again.
 rex.bind("ctrl+tab", "client.navigate.back")
+rex.bind("ctrl+shift+tab", "client.navigate.forward")
 
 ------------------------------------------------------------------------------
 -- herdr local.agent-history "open": agent history beside the focused pane
