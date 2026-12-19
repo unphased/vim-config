@@ -28,6 +28,22 @@ end
 rex.bind("ctrl+k", "pane_focus_up_or_tab")
 rex.bind("ctrl+l", "pane.focus", { direction = "right" })
 
+-- ctrl+shift+h/j/k/l yank the pane the way ctrl+h/j/k/l move focus: swap with
+-- the neighbour; past the top/bottom pane into the previous/next tab, or a new
+-- tab at that end of the list (rex-pane-yank.lua).
+local pane_yank = dofile(os.getenv("HOME") .. "/.vim/rex-pane-yank.lua")
+for key, dir in pairs{ h = "left", j = "down", k = "up", l = "right" } do
+  rex.action{
+    name = "pane_yank_" .. dir,
+    title = "Yank Pane " .. dir:sub(1, 1):upper() .. dir:sub(2),
+    description = "Swap the pane with its neighbour; up/down past the edge, into the next tab or a new one.",
+    category = "Pane",
+    keywords = "move swap pane tab " .. dir,
+    run = function(ctx) pane_yank.yank(ctx.session_id, ctx.block_id, dir); return true end,
+  }
+  rex.bind("ctrl+shift+" .. key, "pane_yank_" .. dir)
+end
+
 -- :32-33
 rex.bind("ctrl+pageup", "client.tab.previous")
 rex.bind("ctrl+pagedown", "client.tab.next")

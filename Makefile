@@ -3,7 +3,7 @@ HERDR_CONFIG_DIR ?= $(HOME)/.config/herdr
 REX ?= rex
 REX_CONFIG_DIR ?= $(HOME)/.config/rex
 
-.PHONY: all test install-lf-preview bootstrap-herdr install-herdr-config install-herdr-plugins install-rex-config
+.PHONY: all test test-rex install-lf-preview bootstrap-herdr install-herdr-config install-herdr-plugins install-rex-config
 
 all: install-lf-preview test
 
@@ -67,3 +67,7 @@ install-rex-config:
 	else \
 		echo "keeping existing $(REX_CONFIG_DIR)/init.lua"; \
 	fi
+
+# Needs a running Rex server; works in a throwaway session it kills after.
+test-rex:
+	./test-rex-pane-yank.sh
