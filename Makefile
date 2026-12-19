@@ -70,4 +70,5 @@ install-rex-config:
 
 # Needs a running Rex server; works in a throwaway session it kills after.
 test-rex:
+	lua test-rex-edge-nav.lua
 	./test-rex-pane-yank.sh
