@@ -156,8 +156,25 @@ rex.bind("cmd+p", "pane.go_to")
 -- herdr's ctrl+tab toggled to the last workspace/tab dwelt on. Navigate Back
 -- goes to the previously focused pane in any tab or session; repeating goes
 -- further back; ctrl+shift+tab (or alt+cmd+]) goes forward again.
-rex.bind("ctrl+tab", "client.navigate.back")
-rex.bind("ctrl+shift+tab", "client.navigate.forward")
+-- rootshell and Rex for iOS have no navigate.back, so on those the keys use the
+-- server's own focus history instead (rex-nav-history.lua).
+local nav_history = dofile(os.getenv("HOME") .. "/.vim/rex-nav-history.lua")
+for key, dir in pairs{ ["ctrl+tab"] = "back", ["ctrl+shift+tab"] = "forward" } do
+  rex.action{ name = "nav_" .. dir .. "_any", title = "Navigate " .. (dir == "back" and "Back" or "Forward") .. " (Any Client)",
+    description = "The app's own Navigate " .. dir .. " where it has one, else the server's focus history.",
+    category = "Pane", keywords = "navigate history recent " .. dir,
+    run = function(ctx) nav_history.go(ctx, dir); return true end }
+  rex.bind(key, "nav_" .. dir .. "_any")
+end
+rex.action{ name = "nav_back", title = "Back to Previous Pane (Server History)",
+  description = "Focus the pane you were in before, in any tab or session. Repeat to keep going back.",
+  category = "Pane", keywords = "navigate back history recent",
+  args = { session_id = "string?" },
+  run = function(ctx, args) nav_history.back(ctx, args.session_id); return true end }
+rex.action{ name = "nav_forward", title = "Forward Again (Server History)",
+  description = "Return to the pane the last Back to Previous Pane left.",
+  category = "Pane", keywords = "navigate forward history recent",
+  run = function(ctx) nav_history.forward(ctx); return true end }
 
 ------------------------------------------------------------------------------
 -- herdr local.agent-history "open": agent history beside the focused pane

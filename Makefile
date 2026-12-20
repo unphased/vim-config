@@ -72,3 +72,4 @@ install-rex-config:
 test-rex:
 	lua test-rex-edge-nav.lua
 	./test-rex-pane-yank.sh
+	./test-rex-nav-history.sh
