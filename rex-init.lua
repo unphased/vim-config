@@ -12,7 +12,7 @@ rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:
 -- reach the terminal. ctrl+- is herdr's split below.
 
 -- :22-25 goto_split, and herdr's pane-navigator ctrl+h/j/k/l
-rex.bind("ctrl+h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+h", "pane_focus_left")
 rex.bind("ctrl+j", "pane_focus_down_or_tab")
 -- ctrl+k / ctrl+j past the top / bottom pane go on to the previous / next tab.
 local edge_nav = dofile(os.getenv("HOME") .. "/.vim/rex-edge-nav.lua")
@@ -26,7 +26,18 @@ for dir, tab in pairs{ up = "Previous", down = "Next" } do
   }
 end
 rex.bind("ctrl+k", "pane_focus_up_or_tab")
-rex.bind("ctrl+l", "pane.focus", { direction = "right" })
+-- ctrl+h / ctrl+l find the neighbour themselves too: Rex's pane.focus misses
+-- panes whose shared edge differs by a rounding error.
+for _, dir in ipairs{ "left", "right" } do
+  rex.action{
+    name = "pane_focus_" .. dir,
+    title = "Focus Pane " .. (dir == "left" and "Left" or "Right"),
+    category = "Pane",
+    keywords = "navigate " .. dir,
+    run = function(ctx) return edge_nav.run(ctx, dir) end,
+  }
+end
+rex.bind("ctrl+l", "pane_focus_right")
 
 -- ctrl+shift+h/j/k/l yank the pane the way ctrl+h/j/k/l move focus: swap with
 -- the neighbour; past the top/bottom pane into the previous/next tab, or a new

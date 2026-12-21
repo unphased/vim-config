@@ -33,11 +33,58 @@ function M.decide(view, dir, block_id)
   return "pane"
 end
 
+local function leaves(node, out)
+  if node and node.block_id then out[#out + 1] = node
+  elseif node and node.split then leaves(node.split.before, out); leaves(node.split.after, out) end
+  return out
+end
+
+-- Edges of adjacent panes can differ by a rounding error (one ulp), and Rex's
+-- own pane.focus then finds no neighbour; this compares edges with a tolerance.
+local EDGE = 1e-4
+local AXES = { -- dir -> the axis crossed (1 = x, 2 = y), and the side moved to
+  left = { 1, -1 }, right = { 1, 1 }, up = { 2, -1 }, down = { 2, 1 } }
+
+--- The pane next to `block_id` in direction `dir` within its tiled layer: the
+--- one sharing that edge that overlaps it most (the first on a tie), or nil.
+function M.neighbor(view, dir, block_id)
+  local axis, side = AXES[dir][1], AXES[dir][2]
+  local other = 3 - axis
+  for _, w in ipairs(view.windows or {}) do
+    for _, layer in ipairs(w.layers or {}) do
+      local panes = layer.kind == "tiled" and leaves(layer.layout, {}) or {}
+      local me
+      for _, p in ipairs(panes) do if p.block_id == block_id then me = p.rect end end
+      if me then
+        local edge = side > 0 and me[axis] + me[axis + 2] or me[axis]
+        local best, best_overlap
+        for _, p in ipairs(panes) do
+          local r = p.rect
+          local their = side > 0 and r[axis] or r[axis] + r[axis + 2]
+          local overlap = math.min(me[other] + me[other + 2], r[other] + r[other + 2])
+            - math.max(me[other], r[other])
+          if p.block_id ~= block_id and math.abs(their - edge) < EDGE and overlap > EDGE
+            and (not best or overlap > best_overlap + EDGE) then
+            best, best_overlap = p.block_id, overlap
+          end
+        end
+        return best
+      end
+    end
+  end
+  return nil
+end
+
 function M.run(ctx, dir)
   local view = rex.session.view{ session_id = ctx.session_id }
-  if M.decide(view, dir, ctx.block_id) == "tab" then
+  if (dir == "up" or dir == "down") and M.decide(view, dir, ctx.block_id) == "tab" then
     rex.client.queue(dir == "up" and "client.tab.previous" or "client.tab.next")
-  else
+    return true
+  end
+  local to = ctx.block_id and M.neighbor(view, dir, ctx.block_id)
+  if to then
+    rex.session.focus_block{ session_id = ctx.session_id, block_id = to }
+  else -- a floating pane, or no block: the app's own move
     rex.client.queue("pane.focus", { direction = dir, wrap = false })
   end
   return true
