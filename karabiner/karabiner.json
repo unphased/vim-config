@@ -4,20 +4,28 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "G502 Win+Tab button opens Mission Control (keyboard cmd+tab untouched)",
+                        "description": "G502 Win+Tab button opens Mission Control once per press (keyboard cmd+tab untouched)",
                         "manipulators": [
                             {
-                                "conditions": [
-                                    {
-                                        "identifiers": [{ "is_keyboard": true, "product_id": 49277, "vendor_id": 1133 }],
-                                        "type": "device_if"
-                                    }
+                                "conditions": [{ "identifiers": [{ "is_keyboard": true, "product_id": 49277, "vendor_id": 1133 }], "type": "device_if" }],
+                                "from": { "key_code": "left_command", "modifiers": { "optional": ["any"] } },
+                                "to": [{ "key_code": "left_command" }],
+                                "to_after_key_up": [{ "set_variable": { "name": "g502_mission_control", "value": 0 } }],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [{ "identifiers": [{ "is_keyboard": true, "product_id": 49277, "vendor_id": 1133 }], "type": "device_if" }, { "name": "g502_mission_control", "type": "variable_if", "value": 1 }],
+                                "from": { "key_code": "tab", "modifiers": { "mandatory": ["command"], "optional": ["shift"] } },
+                                "to": [{ "key_code": "vk_none" }],
+                                "type": "basic"
+                            },
+                            {
+                                "conditions": [{ "identifiers": [{ "is_keyboard": true, "product_id": 49277, "vendor_id": 1133 }], "type": "device_if" }],
+                                "from": { "key_code": "tab", "modifiers": { "mandatory": ["command"], "optional": ["shift"] } },
+                                "to": [
+                                    { "set_variable": { "name": "g502_mission_control", "value": 1 } },
+                                    { "apple_vendor_keyboard_key_code": "mission_control", "repeat": false }
                                 ],
-                                "from": {
-                                    "key_code": "tab",
-                                    "modifiers": { "mandatory": ["command"], "optional": ["shift"] }
-                                },
-                                "to": [{ "apple_vendor_keyboard_key_code": "mission_control" }],
                                 "type": "basic"
                             }
                         ]
