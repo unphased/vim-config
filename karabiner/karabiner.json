@@ -4,6 +4,25 @@
             "complex_modifications": {
                 "rules": [
                     {
+                        "description": "G502 Win+Tab button opens Mission Control (keyboard cmd+tab untouched)",
+                        "manipulators": [
+                            {
+                                "conditions": [
+                                    {
+                                        "identifiers": [{ "is_keyboard": true, "product_id": 49277, "vendor_id": 1133 }],
+                                        "type": "device_if"
+                                    }
+                                ],
+                                "from": {
+                                    "key_code": "tab",
+                                    "modifiers": { "mandatory": ["command"], "optional": ["shift"] }
+                                },
+                                "to": [{ "apple_vendor_keyboard_key_code": "mission_control" }],
+                                "type": "basic"
+                            }
+                        ]
+                    },
+                    {
                         "description": "Rex: mouse back/forward buttons walk the navigate back/forward stack (ctrl+tab / ctrl+shift+tab)",
                         "manipulators": [
                             {
