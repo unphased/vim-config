@@ -63,7 +63,7 @@ local function run(app, dir, from)
     session = { view = function() return live end,
       focus_block = function(a) did = "focus " .. a.block_id end },
     client = { queue = function(name, a) did = name .. " " .. a.direction .. " wrap=" .. tostring(a.wrap ~= false) end },
-    call = function(_, a) return { info = { name = a.client_id } } end,
+    call = function(_, a) return { client = { info = { name = a.client_id } } } end,
   }
   M.run({ session_id = "s", block_id = from, client_id = app }, dir)
   return did

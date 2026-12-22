@@ -12,7 +12,7 @@ rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:
 -- reach the terminal. ctrl+- is herdr's split below.
 
 -- :22-25 goto_split, and herdr's pane-navigator ctrl+h/j/k/l
-rex.bind("ctrl+h", "pane.focus", { direction = "left" })
+rex.bind("ctrl+h", "pane_focus_left")
 rex.bind("ctrl+j", "pane_focus_down_or_tab")
 -- ctrl+k / ctrl+j past the top / bottom pane go on to the previous / next tab.
 local edge_nav = dofile(os.getenv("HOME") .. "/.vim/rex-edge-nav.lua")
@@ -26,10 +26,10 @@ for dir, tab in pairs{ up = "Previous", down = "Next" } do
   }
 end
 rex.bind("ctrl+k", "pane_focus_up_or_tab")
--- pane_focus_left / right find the neighbour themselves (Rex's pane.focus misses
--- panes whose shared edge differs by a rounding error), but ctrl+h / ctrl+l stay
--- on the built-in pane.focus: rootshell (iPad) performs only built-in actions
--- from the keymap, so a Lua action there makes the key do nothing.
+-- pane_focus_left / right find the neighbour themselves in Rex's app, whose own
+-- pane.focus misses a pane whose shared edge is off by a rounding error and then
+-- wraps to the far side. In rootshell they queue the app's pane.focus, since it
+-- doesn't follow the server's focus yet (kitknox/rootshell#895).
 for _, dir in ipairs{ "left", "right" } do
   rex.action{
     name = "pane_focus_" .. dir,
@@ -39,7 +39,7 @@ for _, dir in ipairs{ "left", "right" } do
     run = function(ctx) return edge_nav.run(ctx, dir) end,
   }
 end
-rex.bind("ctrl+l", "pane.focus", { direction = "right" })
+rex.bind("ctrl+l", "pane_focus_right")
 
 -- ctrl+shift+h/j/k/l yank the pane the way ctrl+h/j/k/l move focus: swap with
 -- the neighbour; past the top/bottom pane into the previous/next tab, or a new

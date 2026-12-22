@@ -75,17 +75,27 @@ function M.neighbor(view, dir, block_id)
   return nil
 end
 
+-- Rex's own app follows a focus change made on the server. rootshell does only
+-- from the build after 1.0.20-200 (kitknox/rootshell#895). A script has no app.
+local function follows_server(ctx)
+  if not ctx.client_id then return true end
+  local r = rex.call("client.inspect", { client_id = ctx.client_id })
+  local info = r and r.client and r.client.info
+  return info and info.name == "Rex"
+end
+
 function M.run(ctx, dir)
+  local vertical = dir == "up" or dir == "down"
   local view = rex.session.view{ session_id = ctx.session_id }
-  if (dir == "up" or dir == "down") and M.decide(view, dir, ctx.block_id) == "tab" then
+  if vertical and M.decide(view, dir, ctx.block_id) == "tab" then
     rex.client.queue(dir == "up" and "client.tab.previous" or "client.tab.next")
     return true
   end
-  local to = ctx.block_id and M.neighbor(view, dir, ctx.block_id)
+  local to = ctx.block_id and (vertical or follows_server(ctx)) and M.neighbor(view, dir, ctx.block_id)
   if to then
     rex.session.focus_block{ session_id = ctx.session_id, block_id = to }
-  else -- a floating pane, or no block: the app's own move
-    rex.client.queue("pane.focus", { direction = dir, wrap = false })
+  else -- the app's own move: a floating pane, no block, or left/right at the edge (wraps)
+    rex.client.queue("pane.focus", { direction = dir, wrap = not vertical })
   end
   return true
 end
