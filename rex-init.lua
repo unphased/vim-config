@@ -93,8 +93,9 @@ rex.bind("cmd+h", "pane.resize", { direction = "left", amount = resize_step })
 rex.bind("cmd+j", "pane.resize", { direction = "down", amount = resize_step })
 rex.bind("cmd+k", "pane.resize", { direction = "up", amount = resize_step })   -- replaces session picker
 rex.bind("cmd+l", "pane.resize", { direction = "right", amount = resize_step })
--- Pop out instead of zoom: the pane floats over 90% of the window with the
--- other panes visible around it; again puts it back exactly (rex-popout.lua).
+-- cmd+m is the native full zoom; cmd+shift+m pops out instead: the pane floats
+-- over 90% of the window with the other panes visible around it; again puts it
+-- back exactly (rex-popout.lua).
 local popout = dofile(os.getenv("HOME") .. "/.vim/rex-popout.lua")
 rex.action{
   name = "pane_popout",
@@ -104,8 +105,8 @@ rex.action{
   keywords = "zoom maximize float",
   run = function(ctx) return popout.toggle(ctx.session_id, ctx.block_id) end,
 }
-rex.bind("cmd+m", "pane_popout")
-rex.bind("cmd+shift+m", "pane.zoom")  -- native full zoom
+rex.bind("cmd+m", "pane.zoom")
+rex.bind("cmd+shift+m", "pane_popout")
 
 -- Screenshot the focused pane to the clipboard; each shot is kept and logged
 -- (sha256, pane, cwd, screen text) in ~/.local/state/rex-shots/shots.jsonl.
@@ -138,7 +139,8 @@ rex.bind("shift+cmd+b", "client.quick_terminal.toggle")
 -- 2026-12-13: ctrl+s goes to programs again (e.g. Claude Code's stash).
 ------------------------------------------------------------------------------
 
-rex.bind("alt+m", "pane_popout")
+rex.bind("alt+m", "pane.zoom")
+rex.bind("alt+shift+m", "pane_popout")
 -- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
 rex.bind("ctrl+-", "pane.split", { direction = "down" })
