@@ -49,5 +49,29 @@ check("M right -> RT (tie goes to the first)", M.neighbor(tab, "right", "M"), "R
 check("RT down -> RB", M.neighbor(tab, "down", "RT"), "RB")
 check("A up -> none", M.neighbor(tab, "up", "A"), nil)
 check("RT right -> none", M.neighbor(tab, "right", "RT"), nil)
+-- run() for left/right. Mac tab on 2026-12-22: M's right edge is one ulp past
+-- R's left edge, so Rex's own pane.focus missed R and wrapped to TL. rootshell
+-- 1.0.20 doesn't follow the server's focus, so there it stays the app's action.
+local live = { windows = { { window_id = "t", layers = { { kind = "tiled", layout = split(
+  split(r("TL", 0, 0, 0.3169688592810719, 0.4693152355971263),
+        r("BL", 0, 0.4693152355971263, 0.3169688592810719, 0.5306847644028737)),
+  split(r("M", 0.3169688592810719, 0, 0.36864972766964904, 1),
+        r("R", 0.6856185869507209, 0, 0.3143814130492791, 1))) } } } } }
+local function run(app, dir, from)
+  local did
+  rex = {
+    session = { view = function() return live end,
+      focus_block = function(a) did = "focus " .. a.block_id end },
+    client = { queue = function(name, a) did = name .. " " .. a.direction .. " wrap=" .. tostring(a.wrap ~= false) end },
+    call = function(_, a) return { info = { name = a.client_id } } end,
+  }
+  M.run({ session_id = "s", block_id = from, client_id = app }, dir)
+  return did
+end
+check("Rex: M right -> R, not a wrap to TL", run("Rex", "right", "M"), "focus R")
+check("Rex: M left -> BL", run("Rex", "left", "M"), "focus BL")
+check("Rex: R right still wraps", run("Rex", "right", "R"), "pane.focus right wrap=true")
+check("rootshell: M right is the app's move", run("rootshell", "right", "M"), "pane.focus right wrap=true")
+check("rootshell: TL down unchanged", run("rootshell", "down", "TL"), "focus BL")
 print(fails == 0 and "PASS" or "FAIL")
 os.exit(fails == 0 and 0 or 1)
