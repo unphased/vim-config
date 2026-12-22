@@ -1,10 +1,9 @@
 #!/bin/sh
 # ssh-server-security-check.sh
 #
-# Runs at interactive shell startup and reports the *live* stance of the local
-# sshd for a small set of security-sensitive directives.  This gives an
-# early-warning picture of each host's ssh server immediately as you log into
-# it (or open a local terminal), without waiting for the next ansible run.
+# Runs at interactive shell startup and reports the effective global sshd
+# configuration on disk for a small set of security-sensitive directives.
+# It does not inspect the running process or connection-specific Match rules.
 #
 #   passwordauthentication        must be no
 #   kbdinteractiveauthentication   must be no   (also matches the older
@@ -13,9 +12,9 @@
 #   pubkeyauthentication           must be yes
 #
 # How values are obtained (in order of preference):
-#   1. LIVE:  `sshd -T`        -- the effective configuration the running sshd
-#                                 would actually apply.  Requires root; we use
-#                                 passwordless `sudo -n sshd -T` when not root.
+#   1. `sshd -T`              -- effective global config evaluated by sshd.
+#                                 Ansible grants the managed Linux user exactly
+#                                 `sshd -T -f /etc/ssh/sshd_config` via sudo.
 #   2. PARSED: /etc/ssh/sshd_config + /etc/ssh/sshd_config.d/*.conf
 #                                 -- best-effort fallback when sudo for sshd is
 #                                 not allowed.  Banner is annotated as such so
@@ -30,7 +29,7 @@
 #                  (default 3600).  The check always re-runs the moment sshd's
 #                  config files change (by mtime) so you are never stale.
 #
-# Suggested sudoers entry to enable the (preferred) LIVE path without a prompt:
+# Suggested macOS sudoers entry for inspection without a prompt:
 #   %sudo ALL=(root) NOPASSWD: /usr/sbin/sshd -T
 #
 # POSIX sh on purpose: this is executed with /bin/sh from both zsh and bash,
@@ -69,7 +68,8 @@ esac
 _ttl=$(( ${SSHSEC_TTL:-3600} + 0 ))
 _host="$(uname -n 2>/dev/null || hostname 2>/dev/null || echo unknown)"
 _cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/sshsec"
-_cache_file="$_cache_dir/$_host.state"
+# Invalidate older reports that treated read errors as config defaults.
+_cache_file="$_cache_dir/$_host.v2.state"
 
 # Locate sshd binary.  Prefer well-known locations then PATH.
 _sshd_bin=""
@@ -133,8 +133,12 @@ Gather() {
             # Already root; no sudo needed.
             _live="$("$_sshd_bin" -T 2>/dev/null)" && [ -n "$_live" ] || _live=""
         elif command -v sudo >/dev/null 2>&1; then
-            # Passwordless sudo only -- never prompt on shell startup.
-            _live="$(sudo -n "$_sshd_bin" -T 2>/dev/null)" && [ -n "$_live" ] || _live=""
+            # Match the exact command granted by Ansible on Linux. Ignore
+            # cached credentials there so the audit only uses that grant.
+            case "$(uname -s 2>/dev/null)" in
+                Linux) _live="$(sudo -n -k "$_sshd_bin" -T -f /etc/ssh/sshd_config 2>/dev/null)" ;;
+                *)     _live="$(sudo -n "$_sshd_bin" -T 2>/dev/null)" ;;
+            esac || _live=""
         fi
     fi
     if [ -n "$_live" ]; then
@@ -189,7 +193,11 @@ Gather() {
             if (key=="keyboardinteractiveauthentication") key="kbdinteractiveauthentication"
             if (!(key in seen)) { seen[key]=1; printf "%s %s\n", key, val }
         }
-    ' $_dropins "$_cfg_file" 2>/dev/null)"
+    ' $_dropins "$_cfg_file" 2>/dev/null)" || {
+        # awk may already have printed partial results before a read error.
+        sshsec_source="unverified"
+        return
+    }
     sshsec_source="parsed /etc/ssh (sshd -T needs root)"
     sshsec_lines="$_awk_out"
 }
@@ -371,7 +379,10 @@ fi
 
 if [ "$_must_rerun" = 1 ]; then
     Gather
-    Build
+    case "$sshsec_source" in
+        unverified|unavailable) sshsec_fail_count=0; sshsec_report="" ;;
+        *) Build ;;
+    esac
     # Write cache atomically-ish.
     _tmp="$_cache_file.tmp.$$"
     {
@@ -401,6 +412,8 @@ if [ "${sshsec_fail_count:-0}" -gt 0 ]; then
     printf '%b\n' "$sshsec_report"
     printf '\n'
     printf '\033[2m Silence: export SSHSEC_CHECK=0   or   touch ~/.sshsec-skip\033[0m\n'
+elif [ "${sshsec_source:-}" = "unverified" ]; then
+    printf '\033[1;33mSSH server security: could not verify\033[0m on %s (sshd -T unavailable and configuration unreadable)\n' "$_host"
 elif [ "${sshsec_source:-}" = "unavailable" ]; then
     : # no sshd / no config on this host -- nothing to report
 else
