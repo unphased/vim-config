@@ -21,8 +21,17 @@ __termplex_maybe_start_capture() {
   exec "$capture_bin" --pid-prefix-dir "$capture_dir" -- /bin/zsh -il
 }
 
+# rootplex can record a pane itself, with no wrapper PTY, and then sets
+# ROOTPLEX_RECORDING=<recorder pid>:<tty>. tmux and others pass it on, so it
+# only counts on that TTY and while the recorder is alive.
+__termplex_server_records() {
+  local pid=${ROOTPLEX_RECORDING%%:*}
+  [[ $pid == <1-> && $ROOTPLEX_RECORDING == $pid:$TTY ]] && kill -0 $pid 2>/dev/null
+}
+
 if [[ -o interactive && ${TERMPLEX_CAPTURE:-1} == 1 &&
       ${__termplex_capture_child_pid:-} != $$ ]] &&
-   test -t 0 && test -t 1 && test -t 2; then
+   test -t 0 && test -t 1 && test -t 2 &&
+   ! __termplex_server_records; then
   __termplex_maybe_start_capture
 fi
