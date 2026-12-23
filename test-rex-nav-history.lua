@@ -1,4 +1,4 @@
--- e2e for rex-nav-history.lua (nav_back / nav_forward actions), run by
+-- e2e for H.nav_history as the server loaded it (nav_back / nav_forward actions), run by
 -- test-rex-nav-history.sh against a throwaway session.
 local sid = rex.args.sid
 local function sh() return rex.layout.block{ flavor = "com.superlogical.terminal.shell", options = { command = { "sleep", "120" }, shell = "none" } } end

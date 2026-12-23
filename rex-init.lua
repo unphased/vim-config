@@ -3,6 +3,11 @@
 -- into alt keys that herdr then acted on; each binding below goes straight to the
 -- action at the end of that chain.
 
+-- One file for both servers: rootplex's Lua has no os and can't load other
+-- files. Checks look for the feature, not the server. H holds the helpers, which
+-- are at the end of this file; actions only use them once it has loaded.
+local H = {}
+
 ------------------------------------------------------------------------------
 -- Ghostty: shared keybinds (ghostty.conf)
 ------------------------------------------------------------------------------
@@ -15,14 +20,13 @@ rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:
 rex.bind("ctrl+h", "pane_focus_left")
 rex.bind("ctrl+j", "pane_focus_down_or_tab")
 -- ctrl+k / ctrl+j past the top / bottom pane go on to the previous / next tab.
-local edge_nav = dofile(os.getenv("HOME") .. "/.vim/rex-edge-nav.lua")
 for dir, tab in pairs{ up = "Previous", down = "Next" } do
   rex.action{
     name = "pane_focus_" .. dir .. "_or_tab",
     title = "Focus Pane " .. (dir == "up" and "Above" or "Below") .. " or " .. tab .. " Tab",
     category = "Pane",
     keywords = "navigate tab " .. dir,
-    run = function(ctx) return edge_nav.run(ctx, dir) end,
+    run = function(ctx) return H.edge_nav.run(ctx, dir) end,
   }
 end
 rex.bind("ctrl+k", "pane_focus_up_or_tab")
@@ -36,15 +40,14 @@ for _, dir in ipairs{ "left", "right" } do
     title = "Focus Pane " .. (dir == "left" and "Left" or "Right"),
     category = "Pane",
     keywords = "navigate " .. dir,
-    run = function(ctx) return edge_nav.run(ctx, dir) end,
+    run = function(ctx) return H.edge_nav.run(ctx, dir) end,
   }
 end
 rex.bind("ctrl+l", "pane_focus_right")
 
 -- ctrl+shift+h/j/k/l yank the pane the way ctrl+h/j/k/l move focus: swap with
 -- the neighbour; past the top/bottom pane into the previous/next tab, or a new
--- tab at that end of the list (rex-pane-yank.lua).
-local pane_yank = dofile(os.getenv("HOME") .. "/.vim/rex-pane-yank.lua")
+-- tab at that end of the list (H.pane_yank).
 for key, dir in pairs{ h = "left", j = "down", k = "up", l = "right" } do
   rex.action{
     name = "pane_yank_" .. dir,
@@ -52,7 +55,7 @@ for key, dir in pairs{ h = "left", j = "down", k = "up", l = "right" } do
     description = "Swap the pane with its neighbour; up/down past the edge, into the next tab or a new one.",
     category = "Pane",
     keywords = "move swap pane tab " .. dir,
-    run = function(ctx) pane_yank.yank(ctx.session_id, ctx.block_id, dir); return true end,
+    run = function(ctx) H.pane_yank.yank(ctx.session_id, ctx.block_id, dir); return true end,
   }
   rex.bind("ctrl+shift+" .. key, "pane_yank_" .. dir)
 end
@@ -97,15 +100,14 @@ rex.bind("cmd+k", "pane.resize", { direction = "up", amount = resize_step })   -
 rex.bind("cmd+l", "pane.resize", { direction = "right", amount = resize_step })
 -- cmd+m is the native full zoom; cmd+shift+m pops out instead: the pane floats
 -- over 90% of the window with the other panes visible around it; again puts it
--- back exactly (rex-popout.lua).
-local popout = dofile(os.getenv("HOME") .. "/.vim/rex-popout.lua")
+-- back exactly (H.popout).
 rex.action{
   name = "pane_popout",
   title = "Pop Out Pane",
   description = "Float the pane over most of the window, or put it back.",
   category = "Pane",
   keywords = "zoom maximize float",
-  run = function(ctx) return popout.toggle(ctx.session_id, ctx.block_id) end,
+  run = function(ctx) return H.popout.toggle(ctx.session_id, ctx.block_id) end,
 }
 rex.bind("cmd+m", "pane.zoom")
 rex.bind("cmd+shift+m", "pane_popout")
@@ -118,7 +120,7 @@ rex.action{
   category = "Pane",
   keywords = "capture image png copy",
   run = function(ctx)
-    return rex.exec.start({ os.getenv("HOME") .. "/util/rex-pane-shot", ctx.block_id }, { detach = true }) ~= nil
+    return H.spawn{ H.home() .. "/util/rex-pane-shot", ctx.block_id }
   end,
 }
 rex.bind("cmd+shift+s", "pane_screenshot")
@@ -172,24 +174,23 @@ rex.bind("cmd+p", "pane.go_to")
 -- goes to the previously focused pane in any tab or session; repeating goes
 -- further back; ctrl+shift+tab (or alt+cmd+]) goes forward again.
 -- rootshell and Rex for iOS have no navigate.back, so on those the keys use the
--- server's own focus history instead (rex-nav-history.lua).
-local nav_history = dofile(os.getenv("HOME") .. "/.vim/rex-nav-history.lua")
+-- server's own focus history instead (H.nav_history).
 for key, dir in pairs{ ["ctrl+tab"] = "back", ["ctrl+shift+tab"] = "forward" } do
   rex.action{ name = "nav_" .. dir .. "_any", title = "Navigate " .. (dir == "back" and "Back" or "Forward") .. " (Any Client)",
     description = "The app's own Navigate " .. dir .. " where it has one, else the server's focus history.",
     category = "Pane", keywords = "navigate history recent " .. dir,
-    run = function(ctx) nav_history.go(ctx, dir); return true end }
+    run = function(ctx) H.nav_history.go(ctx, dir); return true end }
   rex.bind(key, "nav_" .. dir .. "_any")
 end
 rex.action{ name = "nav_back", title = "Back to Previous Pane (Server History)",
   description = "Focus the pane you were in before, in any tab or session. Repeat to keep going back.",
   category = "Pane", keywords = "navigate back history recent",
   args = { session_id = "string?" },
-  run = function(ctx, args) nav_history.back(ctx, args.session_id); return true end }
+  run = function(ctx, args) H.nav_history.back(ctx, args.session_id); return true end }
 rex.action{ name = "nav_forward", title = "Forward Again (Server History)",
   description = "Return to the pane the last Back to Previous Pane left.",
   category = "Pane", keywords = "navigate forward history recent",
-  run = function(ctx) nav_history.forward(ctx); return true end }
+  run = function(ctx) H.nav_history.forward(ctx); return true end }
 
 ------------------------------------------------------------------------------
 -- herdr local.agent-history "open": agent history beside the focused pane
@@ -240,7 +241,7 @@ rex.action{
     -- Split along the pane's longer side, measured in pixels.
     local s = term_call(id, "size") or {}
     local wide = (s.columns or 0) * (s.cell_width_px or 1) >= (s.rows or 0) * (s.cell_height_px or 2)
-    local cmd = { os.getenv("HOME") .. "/util/agent-history" }
+    local cmd = { H.home() .. "/util/agent-history" }
     local selector = session_selector(id)
     if selector then
       table.insert(cmd, "--select-session"); table.insert(cmd, selector)
@@ -259,3 +260,431 @@ rex.action{
   end,
 }
 rex.bind("ctrl+shift+a", "agent_history_beside")
+
+------------------------------------------------------------------------------
+-- Helpers: what Rex and rootplex do differently
+------------------------------------------------------------------------------
+function H.home()
+  if os and os.getenv then return os.getenv("HOME") end
+  return assert(rex.exec({ "/bin/sh", "-c", 'printf %s "$HOME"' })).stdout
+end
+
+--- Start a program without waiting for it; true if it started.
+function H.spawn(argv)
+  if type(rex.exec) == "table" then return rex.exec.start(argv, { detach = true }) ~= nil end
+  local cmd = { "/bin/sh", "-c", '"$@" </dev/null >/dev/null 2>&1 &', "sh" }
+  for _, a in ipairs(argv) do cmd[#cmd + 1] = a end
+  return rex.exec(cmd) ~= nil
+end
+
+------------------------------------------------------------------------------
+-- H.edge_nav: ctrl+h/j/k/l
+------------------------------------------------------------------------------
+H.edge_nav = (function()
+-- ctrl+k / ctrl+j past the top or bottom pane go on to the previous or next tab
+-- (the vertical tab list reads top to bottom).
+--
+-- The app owns focus movement, so this only decides and queues the app's own
+-- action: pane.focus without wrap, or the tab step. In a tiled layout a pane
+-- has a neighbour above unless its rect starts at y = 0 (below: ends at 1).
+-- A pane in a floating layer (a popped-out pane) just moves focus as usual.
+
+local M = {}
+local EPS = 1e-6
+
+local function rect_of(node, id)
+  if not node then return nil end
+  if node.block_id == id then return node.rect end
+  local s = node.split
+  return s and (rect_of(s.before, id) or rect_of(s.after, id)) or nil
+end
+
+--- "pane" or "tab": what moving `dir` (up/down) from `block_id` does: the pane
+--- the key was pressed in. The server's active_window_id / focused_block_id can
+--- lag behind the app, so they are only the fallback when no block is given.
+function M.decide(view, dir, block_id)
+  for _, w in ipairs(view.windows or {}) do
+    local id = block_id or (w.window_id == view.active_window_id and w.focused_block_id)
+    for _, layer in ipairs(id and w.layers or {}) do
+      local r = layer.kind == "tiled" and rect_of(layer.layout, id)
+      if r then
+        local at_edge = dir == "up" and r[2] < EPS or dir == "down" and r[2] + r[4] > 1 - EPS
+        return at_edge and "tab" or "pane"
+      end
+    end
+  end
+  return "pane"
+end
+
+local function leaves(node, out)
+  if node and node.block_id then out[#out + 1] = node
+  elseif node and node.split then leaves(node.split.before, out); leaves(node.split.after, out) end
+  return out
+end
+
+-- Edges of adjacent panes can differ by a rounding error (one ulp), and Rex's
+-- own pane.focus then finds no neighbour; this compares edges with a tolerance.
+local EDGE = 1e-4
+local AXES = { -- dir -> the axis crossed (1 = x, 2 = y), and the side moved to
+  left = { 1, -1 }, right = { 1, 1 }, up = { 2, -1 }, down = { 2, 1 } }
+
+--- The pane next to `block_id` in direction `dir` within its tiled layer: the
+--- one sharing that edge that overlaps it most (the first on a tie), or nil.
+function M.neighbor(view, dir, block_id)
+  local axis, side = AXES[dir][1], AXES[dir][2]
+  local other = 3 - axis
+  for _, w in ipairs(view.windows or {}) do
+    for _, layer in ipairs(w.layers or {}) do
+      local panes = layer.kind == "tiled" and leaves(layer.layout, {}) or {}
+      local me
+      for _, p in ipairs(panes) do if p.block_id == block_id then me = p.rect end end
+      if me then
+        local edge = side > 0 and me[axis] + me[axis + 2] or me[axis]
+        local best, best_overlap
+        for _, p in ipairs(panes) do
+          local r = p.rect
+          local their = side > 0 and r[axis] or r[axis] + r[axis + 2]
+          local overlap = math.min(me[other] + me[other + 2], r[other] + r[other + 2])
+            - math.max(me[other], r[other])
+          if p.block_id ~= block_id and math.abs(their - edge) < EDGE and overlap > EDGE
+            and (not best or overlap > best_overlap + EDGE) then
+            best, best_overlap = p.block_id, overlap
+          end
+        end
+        return best
+      end
+    end
+  end
+  return nil
+end
+
+-- Rex's own app follows a focus change made on the server. rootshell does only
+-- from the build after 1.0.20-200 (kitknox/rootshell#895). A script has no app.
+local function follows_server(ctx)
+  if not ctx.client_id then return true end
+  local r = rex.call("client.inspect", { client_id = ctx.client_id })
+  local info = r and r.client and r.client.info
+  return info and info.name == "Rex"
+end
+
+function M.run(ctx, dir)
+  local vertical = dir == "up" or dir == "down"
+  local view = rex.session.view{ session_id = ctx.session_id }
+  if vertical and M.decide(view, dir, ctx.block_id) == "tab" then
+    rex.client.queue(dir == "up" and "client.tab.previous" or "client.tab.next")
+    return true
+  end
+  local to = ctx.block_id and (vertical or follows_server(ctx)) and M.neighbor(view, dir, ctx.block_id)
+  if to then
+    rex.session.focus_block{ session_id = ctx.session_id, block_id = to }
+  else -- the app's own move: a floating pane, no block, or left/right at the edge (wraps)
+    rex.client.queue("pane.focus", { direction = dir, wrap = not vertical })
+  end
+  return true
+end
+
+return M
+end)()
+
+------------------------------------------------------------------------------
+-- H.pane_yank: ctrl+shift+h/j/k/l
+------------------------------------------------------------------------------
+H.pane_yank = (function()
+-- Yank the focused pane up/down (and left/right) through its tab, and across
+-- tabs at the edges, so panes can be moved nearly anywhere with four keys.
+--
+--   inside a tab       swap with the neighbour on that side (layout kept)
+--   top/bottom edge    join the previous/next tab, entering at its bottom/top
+--   no tab there       break out into a new first/last tab
+--   alone, only tab    nothing
+--
+-- left/right only swap; at a side edge nothing happens. The vertical tab list
+-- reads top to bottom, as in H.edge_nav. A pane in a floating layer (a
+-- popped-out pane) stays put. All of it runs on the server, so it works from
+-- any client that sends the pane it was typed in.
+
+local M = {}
+local EPS = 1e-6
+
+local function leaves(node, out)
+  out = out or {}
+  if not node then return out end
+  if node.block_id then out[#out + 1] = { id = node.block_id, r = node.rect } end
+  if node.split then leaves(node.split.before, out); leaves(node.split.after, out) end
+  return out
+end
+
+local function tiled(w)
+  for _, l in ipairs(w.layers or {}) do
+    if l.kind == "tiled" then return l end
+  end
+end
+
+local function overlap(a0, a1, b0, b1) return math.min(a1, b1) - math.max(a0, b0) end
+
+-- The pane sharing `me`'s edge on side `dir`, the one overlapping it most.
+local function neighbour(ls, me, dir)
+  local r, best, most = me.r, nil, EPS
+  for _, o in ipairs(ls) do
+    local q, touch, span = o.r, false, 0
+    if dir == "up" or dir == "down" then
+      touch = dir == "up" and math.abs(q[2] + q[4] - r[2]) < EPS or dir == "down" and math.abs(q[2] - (r[2] + r[4])) < EPS
+      span = overlap(q[1], q[1] + q[3], r[1], r[1] + r[3])
+    else
+      touch = dir == "left" and math.abs(q[1] + q[3] - r[1]) < EPS or dir == "right" and math.abs(q[1] - (r[1] + r[3])) < EPS
+      span = overlap(q[2], q[2] + q[4], r[2], r[2] + r[4])
+    end
+    if o.id ~= me.id and touch and span > most then best, most = o.id, span end
+  end
+  return best
+end
+
+-- The widest pane along a tab's top (side "top") or bottom edge, leftmost first.
+local function edge_pane(w, side)
+  local best
+  for _, o in ipairs(leaves((tiled(w) or {}).layout)) do
+    local q = o.r
+    local on = side == "top" and q[2] < EPS or side == "bottom" and q[2] + q[4] > 1 - EPS
+    if on and (not best or q[3] > best.r[3] + EPS or math.abs(q[3] - best.r[3]) < EPS and q[1] < best.r[1]) then best = o end
+  end
+  return best and best.id
+end
+
+--- What yanking block_id toward dir does, without doing it:
+--- { op = "swap", other } | { op = "move", anchor, side } | { op = "new_tab", first } | { op = "none" }
+function M.plan(view, block_id, dir)
+  local wins = view.windows or {}
+  for i, w in ipairs(wins) do
+    local layer = tiled(w)
+    local ls = leaves(layer and layer.layout)
+    for _, me in ipairs(ls) do
+      if me.id == block_id then
+        local other = neighbour(ls, me, dir)
+        if other then return { op = "swap", other = other } end
+        if dir ~= "up" and dir ~= "down" then return { op = "none" } end
+        local adj = wins[dir == "up" and i - 1 or i + 1]
+        if adj and tiled(adj) then
+          local anchor = edge_pane(adj, dir == "up" and "bottom" or "top")
+          if anchor then return { op = "move", anchor = anchor, side = dir == "up" and "after" or "before" } end
+        end
+        if #ls > 1 then return { op = "new_tab", first = dir == "up" and wins[1].window_id or nil } end
+        return { op = "none" }
+      end
+    end
+  end
+  return { op = "none" } -- floating, or not found
+end
+
+local function ok(res, err, what)
+  if res == nil then error(what .. ": " .. tostring(err)) end
+  return res
+end
+
+--- Yank block_id toward dir ("up", "down", "left", "right"); returns the op done.
+function M.yank(sid, block_id, dir)
+  local S = rex.session
+  local p = M.plan(ok(S.view{ session_id = sid }, nil, "view"), block_id, dir)
+  if p.op == "swap" then
+    ok(S.swap_blocks{ session_id = sid, block_id = block_id, other_block_id = p.other }, nil, "swap")
+  elseif p.op == "move" then
+    ok(S.move_block{ session_id = sid, block_id = block_id, anchor_block_id = p.anchor,
+      direction = "vertical", side = p.side }, nil, "move")
+  elseif p.op == "new_tab" then
+    -- A window needs a block to exist: open one with a placeholder, move the
+    -- pane in beside it, close the placeholder, then put the tab at its end.
+    local made = ok(S.new_window{ session_id = sid, focus = false, layout = rex.layout.block{
+      flavor = "com.superlogical.terminal.shell",
+      options = { command = { "/bin/sh", "-c", "exec sleep 60" }, shell = "none" } } }, nil, "new_window")
+    local hole = made.block_ids[1]
+    ok(S.move_block{ session_id = sid, block_id = block_id, anchor_block_id = hole }, nil, "move")
+    rex.call("block.close", { session_id = sid, block_id = hole })
+    ok(S.move_window{ session_id = sid, window_id = made.window_id, before_window_id = p.first }, nil, "move_window")
+  end
+  if p.op ~= "none" then S.focus_block{ session_id = sid, block_id = block_id } end
+  return p.op
+end
+
+return M
+end)()
+
+------------------------------------------------------------------------------
+-- H.popout: cmd+shift+m
+------------------------------------------------------------------------------
+H.popout = (function()
+-- Pop a pane out into a floating layer covering most of its window, so the
+-- other panes stay visible around it; toggle again to put it back.
+--
+-- A placeholder block holds the pane's slot in the layout while it floats.
+-- Moving in and out is a swap with that placeholder (session.swap_blocks),
+-- which leaves every split, ratio and ID as it was, so the restore is exact.
+-- The placeholder's label ends with the pane's block ID, so no state lives
+-- in Lua and a config reload doesn't lose track of popped-out panes.
+--
+-- The placeholder runs `rex wait` on the pane: if the pane ends while popped
+-- out, the placeholder exits too and its slot closes like any finished pane.
+
+local M = {}
+
+M.bounds = { 0.05, 0.05, 0.9, 0.9 }
+
+local tag = "popped out "
+
+local function short(block_id) return block_id:sub(-12) end
+
+local function hole_cmd(block_id)
+  return {
+    "/bin/sh", "-c", [[
+printf '\033[2J\033[H\033[?25l\033[2m  popped out\033[0m'
+R="$REX_BIN_DIR/rex"
+[ -x "$R" ] || exec sh -c 'while :; do sleep 86400; done'
+while :; do
+  "$R" wait "$1" >/dev/null 2>&1
+  sleep 0.3
+  "$R" block inspect "$1" >/dev/null 2>&1 || exit 0
+done]], "popout-hole", block_id,
+  }
+end
+
+local function where(view, block_id)
+  for _, w in ipairs(view.windows or {}) do
+    for _, l in ipairs(w.layers or {}) do
+      for _, b in ipairs(l.blocks or {}) do
+        if b.block_id == block_id then return w, l end
+      end
+    end
+  end
+end
+
+local function find_hole(view, block_id)
+  local want = tag .. short(block_id)
+  for _, w in ipairs(view.windows or {}) do
+    for _, l in ipairs(w.layers or {}) do
+      for _, b in ipairs(l.blocks or {}) do
+        if b.label == want then return b.block_id end
+      end
+    end
+  end
+end
+
+local function check(res, err, what)
+  if res == nil then error(what .. ": " .. tostring(err)) end
+  return res
+end
+
+-- Returns "out" or "in". sid may be nil inside an action (filled in by Rex).
+function M.toggle(sid, block_id)
+  assert(block_id, "no pane")
+  local S = rex.session
+  local view = check(S.view{ session_id = sid }, nil, "view")
+  local win, layer = where(view, block_id)
+  if not win then error("pane not in a window") end
+  local hole = find_hole(view, block_id)
+
+  if hole then
+    -- Back in: swap into the slot and close the layer, which now holds the
+    -- placeholder. Swap and close go back to back so the placeholder barely
+    -- gets a frame.
+    check(S.swap_blocks{ session_id = sid, block_id = block_id, other_block_id = hole }, nil, "swap")
+    if layer.kind ~= "tiled" then
+      check(S.close_layer{ session_id = sid, layer_id = layer.layer_id }, nil, "close_layer")
+    end
+    S.focus_block{ session_id = sid, block_id = block_id }
+    return "in"
+  end
+
+  if layer.kind ~= "tiled" then error("pane already floats") end
+  -- Out: open the layer and swap the pane into it.
+  local made = check(S.new_layer{
+    session_id = sid,
+    window_id = win.window_id,
+    bounds = M.bounds,
+    layout = rex.layout.block{
+      flavor = "com.superlogical.terminal.shell",
+      options = { command = hole_cmd(block_id), shell = "none" },
+    },
+  }, nil, "new_layer")
+  local new_hole = made.block_ids[1]
+  check(S.swap_blocks{ session_id = sid, block_id = block_id, other_block_id = new_hole }, nil, "swap")
+  check(S.set_block_label{ session_id = sid, block_id = new_hole, label = tag .. short(block_id) }, nil, "label")
+  S.focus_block{ session_id = sid, block_id = block_id }
+  return "out"
+end
+
+return M
+end)()
+
+------------------------------------------------------------------------------
+-- H.nav_history: ctrl+tab / ctrl+shift+tab
+------------------------------------------------------------------------------
+H.nav_history = (function()
+-- Back / forward through recently focused panes, from any client (rootshell on
+-- the phone has no client.navigate.back). The server keeps the history:
+-- focus_history.reverse steps back through the focus changes the calling
+-- principal made, most recent place first, and returns a cursor to go further.
+--
+-- Pressing back again from where the last back landed continues with that
+-- cursor; each back remembers where it left, so forward returns there. Moving
+-- anywhere else starts over.
+
+local M = { state = {} }
+
+-- A client's state is kept across presses by its client ID; each rex do run is
+-- a new client, so scripts and the CLI share one.
+local function state_of(ctx)
+  local key = (ctx.origin == "key" or ctx.origin == "palette") and ctx.client_id or "script"
+  M.state[key] = M.state[key] or { fwd = {} }
+  return M.state[key]
+end
+
+local function still_there(s, ctx) return s.landed ~= nil and s.landed == ctx.block_id end
+
+--- Focus the previous place. Returns the block it moved to, or nil.
+--- `scope` (optional) limits it to one session's history.
+function M.back(ctx, scope)
+  local s = state_of(ctx)
+  if not still_there(s, ctx) then s.cursor, s.fwd = nil, {} end
+  local r = rex.call("focus_history.reverse", { cursor = s.cursor, session_id = scope })
+  if not r or not r.reversed then return nil end
+  table.insert(s.fwd, { session_id = ctx.session_id, block_id = ctx.block_id })
+  s.cursor, s.landed = r.cursor, r.block_id
+  return r.block_id
+end
+
+--- Return to where the last back left. Returns the block it moved to, or nil.
+function M.forward(ctx)
+  local s = state_of(ctx)
+  if not still_there(s, ctx) or #s.fwd == 0 then return nil end
+  local to = table.remove(s.fwd)
+  local ok = rex.session.focus_block{ session_id = to.session_id, block_id = to.block_id }
+  if not ok then return nil end
+  -- Forward's own focus change is now the latest history, so back starts afresh.
+  s.landed, s.cursor = to.block_id, nil
+  return to.block_id
+end
+
+--- Whether the client that pressed the key offers `action` itself.
+function M.client_has(ctx, action)
+  local info = ctx.client_id and rex.call("client.inspect", { client_id = ctx.client_id })
+  for _, a in ipairs(info and info.actions or {}) do
+    if a.name == action then return true end
+  end
+  return false
+end
+
+--- Back or forward with the client's own history where it has one (Rex for
+--- Mac), else the server's (rootshell, Rex for iOS).
+function M.go(ctx, dir)
+  local own = "client.navigate." .. dir
+  if M.client_has(ctx, own) then
+    rex.client.queue(own)
+  elseif dir == "back" then
+    M.back(ctx)
+  else
+    M.forward(ctx)
+  end
+end
+
+return M
+end)()
+
+return H -- for the tests

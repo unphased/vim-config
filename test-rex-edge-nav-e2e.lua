@@ -1,4 +1,4 @@
--- e2e for rex-edge-nav.lua's pane moves against a real server: run by
+-- e2e for H.edge_nav's pane moves against a real server: run by
 -- test-rex-edge-nav-e2e.sh in a throwaway session. Builds a left column of
 -- three panes beside a right pane and walks it with M.run.
 local sid = rex.args.sid
