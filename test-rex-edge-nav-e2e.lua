@@ -2,7 +2,7 @@
 -- test-rex-edge-nav-e2e.sh in a throwaway session. Builds a left column of
 -- three panes beside a right pane and walks it with M.run.
 local sid = rex.args.sid
-local M = dofile(rex.args.dir .. "/rex-edge-nav.lua")
+local M = H.edge_nav -- H: rex-init.lua's helpers, from rex-do-with-init.sh
 local S = rex.session
 local function shell()
   return rex.layout.block{ flavor = "com.superlogical.terminal.shell", options = { command = { "sleep", "120" }, shell = "none" } }

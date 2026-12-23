@@ -1,7 +1,17 @@
--- Unit test for rex-edge-nav.lua's decide(): run with `lua test-rex-edge-nav.lua`.
+-- Unit test for rex-init.lua's edge_nav: run with `lua test-rex-edge-nav.lua`.
 -- The decision must follow the pane the key was pressed in (ctx.block_id), not
 -- the server's active_window_id / focused_block_id, which can be stale.
-local M = dofile((arg[0]:match("^(.*)/") or ".") .. "/rex-edge-nav.lua")
+-- rex-init.lua returns its helpers. Load it the way rootplex does: with no os,
+-- io, or any way to load another file.
+local here = arg[0]:match("^(.*)/") or "."
+local noop = function() end
+rex = { bind = noop, action = noop }
+local src = assert(io.open(here .. "/rex-init.lua")):read("*a")
+local env = setmetatable({}, { __index = function(_, k)
+  local gone = { os = 1, io = 1, dofile = 1, loadfile = 1, load = 1, loadstring = 1, require = 1 }
+  if not gone[k] then return _G[k] end
+end })
+local M = assert(load(src, "rex-init.lua", "t", env))().edge_nav
 local fails = 0
 local function check(name, got, want)
   local ok = got == want

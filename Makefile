@@ -75,3 +75,4 @@ test-rex:
 	./test-rex-edge-nav-e2e.sh
 	./test-rex-pane-yank.sh
 	./test-rex-nav-history.sh
+	@if [ -n "$(ROOTPLEX)" ]; then ./test-rex-on-rootplex.sh "$(ROOTPLEX)"; else echo "skipping rootplex: set ROOTPLEX=path/to/rootplex"; fi

@@ -1,6 +1,6 @@
 -- e2e for rex-pane-yank.lua, run by test-rex-pane-yank.sh inside a throwaway
 -- session: rex do -s SID test-rex-pane-yank.lua sid=SID
-local yank = dofile(os.getenv("HOME") .. "/.vim/rex-pane-yank.lua")
+local yank = H.pane_yank -- H: rex-init.lua's helpers, from rex-do-with-init.sh
 local S, sid = rex.session, rex.args.sid
 local fails = 0
 
