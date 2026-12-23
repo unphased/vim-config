@@ -569,10 +569,12 @@ vim.cmd([[
   nnoremap <c-d-s> :SudaWrite<CR> " for neovide (no need to put the d-binds behind conditionals i realized)
 
   " https://stackoverflow.com/a/75553217/340947
-  let vimtmp = $HOME . '/.tmp/' . getpid()
-  silent! call mkdir(vimtmp, "p", 0700)
-  let &backupdir=vimtmp
-  let &directory=vimtmp
+  " Shared dirs, not one per pid: those were never cleaned up and piled up by the
+  " thousands. The trailing // encodes the full path in the file name.
+  silent! call mkdir($HOME . '/.tmp/backup', "p", 0700)
+  silent! call mkdir($HOME . '/.tmp/swap', "p", 0700)
+  let &backupdir = $HOME . '/.tmp/backup//'
+  let &directory = $HOME . '/.tmp/swap//'
   set backup
 
   " This is super neat text based refactor command which nvim shows you the preview replacement as you type
@@ -747,6 +749,19 @@ vim.cmd([[
   " set foldmethod=indent
 
 ]])
+
+-- Prune backups written over a year ago from ~/.tmp, in a separate process so it
+-- never blocks. Uses ctime: nvim copies the original file's mtime onto a backup, so
+-- by mtime a fresh backup of an old file would look expired. Swap and undo files
+-- are left alone. The second pass drops emptied dirs from the old per-pid scheme.
+vim.defer_fn(function()
+  local tmp = vim.env.HOME .. "/.tmp"
+  vim.system({ "/usr/bin/find", tmp, "-mindepth", "2", "-maxdepth", "2", "-type", "f",
+    "-name", "*~", "-ctime", "+365", "-delete" }, {}, function()
+    vim.system({ "/usr/bin/find", tmp, "-mindepth", "1", "-maxdepth", "1", "-type", "d",
+      "-name", "[0-9]*", "-empty", "-mtime", "+30", "-delete" })
+  end)
+end, 2000)
 
 -- If cannot move in a direction, attempt to forward the directive to tmux
 local function tmux_window(dir)
@@ -1434,6 +1449,19 @@ require("nvim-tree").setup({
   on_attach = my_on_attach,
   git = { enable = true },
   -- log = { enable = true },
+  filesystem_watchers = {
+    -- macOS rejects FSEvents streams over 4096 paths; nvim then hangs for minutes
+    -- tearing watchers down one by one. ~/.tmp had 15k subdirs. Setting this
+    -- replaces the default list, so the defaults are repeated here.
+    ignore_dirs = {
+      "/.ccls-cache",
+      "/build",
+      "/node_modules",
+      "/target",
+      "/.zig-cache",
+      [[/\.tmp\(/\|$\)]],
+    },
+  },
   update_focused_file = {
     enable = true,
     update_root = true

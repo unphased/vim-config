@@ -2683,10 +2683,12 @@ hi TagBarHighlight ctermbg=27 ctermfg=254
 let g:tagbar_left=1
 
 " Store temporary files in a central spot
-let vimtmp = $HOME . '/.tmp/' . getpid()
-silent! call mkdir(vimtmp, "p", 0700)
-let &backupdir=vimtmp
-let &directory=vimtmp
+" Shared dirs, not one per pid: those were never cleaned up and piled up by the
+" thousands. The trailing // encodes the full path in the file name.
+silent! call mkdir($HOME . '/.tmp/backup', "p", 0700)
+silent! call mkdir($HOME . '/.tmp/swap', "p", 0700)
+let &backupdir = $HOME . '/.tmp/backup//'
+let &directory = $HOME . '/.tmp/swap//'
 
 " I've been watching Drew Neil's vimcasts.
 " Here are some binds that are just brilliant for the :e command which remains 
