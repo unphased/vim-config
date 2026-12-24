@@ -218,8 +218,17 @@ local function session_selector(block_id)
     if r.chosen and r.command then
       local c = r.command
       for i = 1, #c - 1 do
-        if r.program == "claude" and c[i] == "--resume" then return "claude:id:" .. c[i + 1] end
-        if r.program == "codex" and c[i] == "resume" then return "codex:id:" .. c[i + 1] end
+        local v = c[i + 1]
+        if type(v) == "string" and v ~= "" then
+          if r.program == "claude" and c[i] == "--resume" then return "claude:id:" .. v end
+          if r.program == "codex" and c[i] == "resume" then return "codex:id:" .. v end
+          if r.program == "opencode" and c[i] == "--session" then return "opencode:id:" .. v end
+          if r.program == "agy" and c[i] == "--conversation" then return "agy:id:" .. v end
+          if r.program == "pi" and c[i] == "--session" then
+            if v:sub(1, 1) == "/" then return "pi:path:" .. v end
+            if not v:find("/", 1, true) and not v:match("%.jsonl$") then return "pi:id:" .. v end
+          end
+        end
       end
     end
   end
