@@ -175,12 +175,14 @@ rex.bind("cmd+p", "pane.go_to")
 -- further back; ctrl+shift+tab (or alt+cmd+]) goes forward again.
 -- rootshell and Rex for iOS have no navigate.back, so on those the keys use the
 -- server's own focus history instead (H.nav_history).
-for key, dir in pairs{ ["ctrl+tab"] = "back", ["ctrl+shift+tab"] = "forward" } do
+-- cmd+[ / cmd+] are the macOS convention for the same thing. In a rootshell
+-- browser pane they still turn pages: the server's keys only act in terminals.
+for dir, keys in pairs{ back = { "ctrl+tab", "cmd+[" }, forward = { "ctrl+shift+tab", "cmd+]" } } do
   rex.action{ name = "nav_" .. dir .. "_any", title = "Navigate " .. (dir == "back" and "Back" or "Forward") .. " (Any Client)",
     description = "The app's own Navigate " .. dir .. " where it has one, else the server's focus history.",
     category = "Pane", keywords = "navigate history recent " .. dir,
     run = function(ctx) H.nav_history.go(ctx, dir); return true end }
-  rex.bind(key, "nav_" .. dir .. "_any")
+  for _, key in ipairs(keys) do rex.bind(key, "nav_" .. dir .. "_any") end
 end
 rex.action{ name = "nav_back", title = "Back to Previous Pane (Server History)",
   description = "Focus the pane you were in before, in any tab or session. Repeat to keep going back.",
