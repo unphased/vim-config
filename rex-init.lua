@@ -150,6 +150,8 @@ rex.bind("ctrl+alt+shift+h", "pane.split", { direction = "left" })
 rex.bind("ctrl+alt+shift+j", "pane.split", { direction = "down" })
 rex.bind("ctrl+alt+shift+k", "pane.split", { direction = "up" })
 rex.bind("ctrl+alt+shift+l", "pane.split", { direction = "right" })
+-- Rex for Mac ships cmd+enter itself; bound here so rootshell gets it too.
+rex.bind("cmd+enter", "pane.split.auto")
 rex.bind("ctrl+alt+enter", "pane.zoom")  -- plain full zoom
 
 -- global:cmd+shift+b toggle_quick_terminal
