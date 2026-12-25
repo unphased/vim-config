@@ -94,8 +94,8 @@ rex.bind("alt+0", "client.font.reset")
 
 -- Cmd and Alt+h/j/k/l resize (cmd+k replaces the session picker). Each key has
 -- two bindings; the later one is tried first. The app's own pane.resize moves 2%
--- of the split, not Rex's default 5%. An app without it (rootshell before
--- kitknox/rootshell#899) falls through to pane_resize, which runs on the server;
+-- of the split, not Rex's default 5%. An app without it (rootshell)
+-- falls through to pane_resize, which runs on the server;
 -- a held key doesn't repeat there, so it moves 5%.
 rex.action{
   name = "pane_resize",
