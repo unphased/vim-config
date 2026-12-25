@@ -13,8 +13,8 @@ local H = {}
 ------------------------------------------------------------------------------
 rex.bind("shift+insert", "pane.paste")                              -- :10
 rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:\x17
--- :13-16 ctrl+= / ctrl++ / ctrl+0 unbind: Rex binds none of them, so they already
--- reach the terminal. ctrl+- is herdr's split below.
+-- :13-16 ctrl++ / ctrl+0 unbind: Rex binds neither, so they already reach the
+-- terminal. ctrl+- and ctrl+= split below.
 
 -- :22-25 goto_split, and herdr's pane-navigator ctrl+h/j/k/l
 rex.bind("ctrl+h", "pane_focus_left")
@@ -167,6 +167,7 @@ rex.bind("alt+shift+m", "pane_popout")
 -- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
 rex.bind("ctrl+-", "pane.split", { direction = "down" })
+rex.bind("ctrl+=", "pane.split", { direction = "right" })  -- not ctrl+\: that is SIGQUIT
 
 -- pane-navigator previous/next tab
 rex.bind("alt+shift+[", "client.tab.previous")
