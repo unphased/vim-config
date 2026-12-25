@@ -700,7 +700,7 @@ function M.back(ctx, scope)
   local r = rex.call("focus_history.reverse", { cursor = s.cursor, session_id = scope })
   if not r or not r.reversed then return nil end
   table.insert(s.fwd, { session_id = ctx.session_id, block_id = ctx.block_id })
-  s.cursor, s.landed = r.cursor, r.block_id
+  s.cursor, s.landed, s.session = r.cursor, r.block_id, r.session_id
   return r.block_id
 end
 
@@ -729,12 +729,22 @@ end
 --- Mac), else the server's (rootshell, Rex for iOS).
 function M.go(ctx, dir)
   local own = "client.navigate." .. dir
-  if M.client_has(ctx, own) then
-    rex.client.queue(own)
-  elseif dir == "back" then
-    M.back(ctx)
-  else
-    M.forward(ctx)
+  if M.client_has(ctx, own) then return rex.client.queue(own) end
+  local s = state_of(ctx)
+  local to = dir == "forward" and s.fwd[#s.fwd]
+  local block = M[dir](ctx)
+  if not block then return end
+  -- rootshell follows the server's focus only within the tab it shows
+  -- (kitknox/rootshell#895), so tell it which tab that is.
+  local sid = to and to.session_id or s.session
+  for _, w in ipairs((rex.session.view{ session_id = sid } or {}).windows or {}) do
+    for _, l in ipairs(w.layers or {}) do
+      for _, b in ipairs(l.blocks or {}) do
+        if b.block_id == block then
+          return rex.client.queue("session.select", { session_id = sid, window_id = w.window_id })
+        end
+      end
+    end
   end
 end
 
