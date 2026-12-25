@@ -92,12 +92,29 @@ rex.bind("alt+shift+=", "client.font.increase")
 rex.bind("alt+-", "client.font.decrease")
 rex.bind("alt+0", "client.font.reset")
 
--- Match Cmd and Alt resize steps: 2% of the split, not Rex's default 5%.
-local resize_step = 2
-rex.bind("cmd+h", "pane.resize", { direction = "left", amount = resize_step })
-rex.bind("cmd+j", "pane.resize", { direction = "down", amount = resize_step })
-rex.bind("cmd+k", "pane.resize", { direction = "up", amount = resize_step })   -- replaces session picker
-rex.bind("cmd+l", "pane.resize", { direction = "right", amount = resize_step })
+-- Cmd and Alt+h/j/k/l resize (cmd+k replaces the session picker). Each key has
+-- two bindings; the later one is tried first. The app's own pane.resize moves 2%
+-- of the split, not Rex's default 5%. An app without it (rootshell before
+-- kitknox/rootshell#899) falls through to pane_resize, which runs on the server;
+-- a held key doesn't repeat there, so it moves 5%.
+rex.action{
+  name = "pane_resize",
+  title = "Resize Pane (Server)",
+  description = "Move the pane's nearest border in a direction by a percentage of its split.",
+  category = "Pane",
+  keywords = "resize border divider",
+  args = { direction = "string?", amount = "number?" },
+  run = function(ctx, args)
+    H.pane_resize(ctx.session_id, ctx.block_id, args.direction or "right", args.amount or 5)
+    return true
+  end,
+}
+for key, dir in pairs{ h = "left", j = "down", k = "up", l = "right" } do
+  for _, mod in ipairs{ "cmd+", "alt+" } do
+    rex.bind(mod .. key, "pane_resize", { direction = dir, amount = 5 })
+    rex.bind(mod .. key, "pane.resize", { direction = dir, amount = 2 })
+  end
+end
 -- cmd+m is the native full zoom; cmd+shift+m pops out instead: the pane floats
 -- over 90% of the window with the other panes visible around it; again puts it
 -- back exactly (H.popout).
@@ -148,12 +165,6 @@ rex.bind("alt+shift+m", "pane_popout")
 -- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
 rex.bind("ctrl+-", "pane.split", { direction = "down" })
-
--- Alt+h/j/k/l uses the same resize step as Cmd+h/j/k/l.
-rex.bind("alt+h", "pane.resize", { direction = "left", amount = resize_step })
-rex.bind("alt+j", "pane.resize", { direction = "down", amount = resize_step })
-rex.bind("alt+k", "pane.resize", { direction = "up", amount = resize_step })
-rex.bind("alt+l", "pane.resize", { direction = "right", amount = resize_step })
 
 -- pane-navigator previous/next tab
 rex.bind("alt+shift+[", "client.tab.previous")
@@ -396,6 +407,38 @@ end
 
 return M
 end)()
+
+------------------------------------------------------------------------------
+-- H.pane_resize: cmd/alt+h/j/k/l in apps without pane.resize
+------------------------------------------------------------------------------
+--- Move the border nearest `block_id` toward `dir` by `amount` percent of its
+--- split, no closer than a tenth to either end. Does nothing without one.
+function H.pane_resize(sid, block_id, dir, amount)
+  local axis = (dir == "left" or dir == "right") and "horizontal" or "vertical"
+  local step = (dir == "left" or dir == "up") and -amount / 100 or amount / 100
+
+  local function first_leaf(n) return n.block_id or first_leaf(n.split.before) end
+  local border
+  local function find(n) -- whether block_id is under n; the innermost border wins
+    if n.block_id then return n.block_id == block_id end
+    local s = n.split
+    if not (find(s.before) or find(s.after)) then return false end
+    if not border and s.direction == axis then border = s end
+    return true
+  end
+  for _, w in ipairs(rex.session.view{ session_id = sid }.windows or {}) do
+    for _, layer in ipairs(w.layers or {}) do
+      if layer.layout and find(layer.layout) then break end
+    end
+  end
+  if not border then return end
+
+  local ratio = math.max(.1, math.min(.9, border.ratio + step))
+  if (ratio - border.ratio) * step <= 0 then return end -- already at the limit
+  local ok, err = rex.session.resize_pane{ session_id = sid, direction = axis, ratio = ratio,
+    before_block_id = first_leaf(border.before), after_block_id = first_leaf(border.after) }
+  if not ok then error("resize: " .. tostring(err)) end
+end
 
 ------------------------------------------------------------------------------
 -- H.pane_yank: ctrl+shift+h/j/k/l

@@ -14,4 +14,4 @@ trap 'kill $pid 2>/dev/null || true; wait $pid 2>/dev/null || true; rm -rf "$t"'
 for _ in $(seq 50); do [ -S "$t/s" ] && break; sleep .1; done
 [ -S "$t/s" ] || { cat "$t/log"; exit 1; }
 [ "$(rex whoami --json | jq .pid)" = "$pid" ] || { echo "not talking to the test server"; exit 1; }
-for e in edge-nav-e2e pane-yank nav-history; do "$here/test-rex-$e.sh"; done
+for e in edge-nav-e2e pane-yank pane-resize nav-history; do "$here/test-rex-$e.sh"; done
