@@ -115,6 +115,31 @@ for key, dir in pairs{ h = "left", j = "down", k = "up", l = "right" } do
     rex.bind(mod .. key, "pane.resize", { direction = dir, amount = 2 })
   end
 end
+-- Modifier + wheel over any pane, focused or not: ctrl grows / shrinks it,
+-- ctrl+shift its height only, ctrl+alt its width only, cmd its text. Needs
+-- rootplex and rootshell with wheel bindings; Rex 1.0.1 rejects the key names,
+-- and an unknown key is a config error even inside pcall.
+rex.action{
+  name = "pane_grow",
+  title = "Grow Pane",
+  description = "Grow the pane by a percentage of its splits, or shrink it when negative.",
+  category = "Pane",
+  keywords = "resize shrink bigger smaller wheel",
+  args = { amount = "number?", axis = "string?" }, -- axis: horizontal, vertical, or both
+  run = function(ctx, args)
+    H.pane_grow(ctx.session_id, ctx.block_id, args.amount or 2, args.axis)
+    return true
+  end,
+}
+if rootplex then
+  for key, sign in pairs{ wheelup = 1, wheeldown = -1 } do
+    rex.bind("ctrl+" .. key, "pane_grow", { amount = 2 * sign })
+    rex.bind("ctrl+shift+" .. key, "pane_grow", { amount = 2 * sign, axis = "vertical" })
+    rex.bind("ctrl+alt+" .. key, "pane_grow", { amount = 2 * sign, axis = "horizontal" })
+    rex.bind("cmd+" .. key, "client.font." .. (sign > 0 and "increase" or "decrease"))
+  end
+end
+
 -- cmd+m is the native full zoom; cmd+shift+m pops out instead: the pane floats
 -- over 90% of the window with the other panes visible around it; again puts it
 -- back exactly (H.popout).
@@ -413,34 +438,53 @@ end)()
 
 ------------------------------------------------------------------------------
 -- H.pane_resize: cmd/alt+h/j/k/l in apps without pane.resize
+-- H.pane_grow: modifier + wheel
 ------------------------------------------------------------------------------
---- Move the border nearest `block_id` toward `dir` by `amount` percent of its
---- split, no closer than a tenth to either end. Does nothing without one.
-function H.pane_resize(sid, block_id, dir, amount)
-  local axis = (dir == "left" or dir == "right") and "horizontal" or "vertical"
-  local step = (dir == "left" or dir == "up") and -amount / 100 or amount / 100
+do
+local function first_leaf(n) return n.block_id or first_leaf(n.split.before) end
 
-  local function first_leaf(n) return n.block_id or first_leaf(n.split.before) end
-  local border
-  local function find(n) -- whether block_id is under n; the innermost border wins
+--- The innermost split along `axis` that holds `block_id`, and whether the
+--- block is on its before (left / top) side. nil without one.
+local function find_border(sid, block_id, axis)
+  local border, before
+  local function find(n) -- whether block_id is under n
     if n.block_id then return n.block_id == block_id end
     local s = n.split
-    if not (find(s.before) or find(s.after)) then return false end
-    if not border and s.direction == axis then border = s end
+    local in_before = find(s.before)
+    if not (in_before or find(s.after)) then return false end
+    if not border and s.direction == axis then border, before = s, in_before end
     return true
   end
   for _, w in ipairs(rex.session.view{ session_id = sid }.windows or {}) do
     for _, layer in ipairs(w.layers or {}) do
-      if layer.layout and find(layer.layout) then break end
+      if layer.layout and find(layer.layout) then return border, before end
     end
   end
-  if not border then return end
+end
 
+--- Move `border` by `step`, a fraction, no closer than a tenth to either end.
+local function move_border(sid, border, step)
   local ratio = math.max(.1, math.min(.9, border.ratio + step))
   if (ratio - border.ratio) * step <= 0 then return end -- already at the limit
-  local ok, err = rex.session.resize_pane{ session_id = sid, direction = axis, ratio = ratio,
+  local ok, err = rex.session.resize_pane{ session_id = sid, direction = border.direction, ratio = ratio,
     before_block_id = first_leaf(border.before), after_block_id = first_leaf(border.after) }
   if not ok then error("resize: " .. tostring(err)) end
+end
+
+--- Move the border nearest `block_id` toward `dir` by `amount` percent of its
+--- split. Does nothing without one.
+function H.pane_resize(sid, block_id, dir, amount)
+  local border = find_border(sid, block_id, (dir == "left" or dir == "right") and "horizontal" or "vertical")
+  if border then move_border(sid, border, ((dir == "left" or dir == "up") and -amount or amount) / 100) end
+end
+
+--- Grow `block_id` by `amount` percent of its split along `axis`, or both ways.
+function H.pane_grow(sid, block_id, amount, axis)
+  for _, a in ipairs(axis and { axis } or { "horizontal", "vertical" }) do
+    local border, before = find_border(sid, block_id, a)
+    if border then move_border(sid, border, (before and amount or -amount) / 100) end
+  end
+end
 end
 
 ------------------------------------------------------------------------------
