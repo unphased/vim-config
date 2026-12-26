@@ -140,6 +140,12 @@ if rootplex then
   end
 end
 
+-- ~/util/claude starts Claude with --append-system-prompt-file; without this
+-- rule rootplex won't resume a session that has it. The file argument is kept.
+if rootplex then
+  rootplex.set("resume.trust.claude.flags.--append-system-prompt-file", { "keep", values = 1 })
+end
+
 -- cmd+m is the native full zoom; cmd+shift+m pops out instead: the pane floats
 -- over 90% of the window with the other panes visible around it; again puts it
 -- back exactly (H.popout).
