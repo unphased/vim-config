@@ -10,7 +10,8 @@ local H = {}
 
 -- Bind `chord` to send `key` to the program. The later binding is tried first:
 -- the app's own pane.send_key, else (rootshell, which skips an action it lacks
--- and would send its own bytes, such as esc+b for alt+left) the server's.
+-- and would send its own bytes, such as ctrl+e for cmd+right) the server's.
+-- A held key doesn't repeat there, so not for cursor movement.
 rex.action{
   name = "pane_send_key",
   title = "Send Key (Server)",
@@ -93,9 +94,10 @@ bind_key("shift+cmd+f10", "alt+shift+f10")
 rex.bind("shift+cmd+[", "client.tab.previous")
 rex.bind("shift+cmd+]", "client.tab.next")
 
--- Real alt+arrows, not esc+b/f
-bind_key("alt+left", "alt+left")
-bind_key("alt+right", "alt+right")
+-- Real alt+arrows, not esc+b/f. Not bind_key: rootshell must keep these keys,
+-- for its own repeat. It sends esc+b/f, which zshrc binds in insert mode.
+rex.bind("alt+left", "pane.send_key", { key = "alt+left" })
+rex.bind("alt+right", "pane.send_key", { key = "alt+right" })
 
 -- cmd+left/right as Home/End
 bind_key("cmd+left", "home")

@@ -192,6 +192,10 @@ bindkey "\e[1;5B" end-of-line
 # alt
 bindkey "\e[1;3C" forward-word
 bindkey "\e[1;3D" backward-word
+# rootshell sends alt left/right as esc b/f. Esc then b or f typed within
+# KEYTIMEOUT (0.4s) looks the same, and also stays in insert mode.
+bindkey -M viins "\eb" backward-word
+bindkey -M viins "\ef" forward-word
 
 # alt up/down
 bindkey "\e[1;3A" beginning-of-line
