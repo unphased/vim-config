@@ -8,11 +8,26 @@
 -- are at the end of this file; actions only use them once it has loaded.
 local H = {}
 
+-- Bind `chord` to send `key` to the program. The later binding is tried first:
+-- the app's own pane.send_key, else (rootshell, which skips an action it lacks
+-- and would send its own bytes, such as esc+b for alt+left) the server's.
+rex.action{
+  name = "pane_send_key",
+  title = "Send Key (Server)",
+  category = "Pane",
+  args = { key = "string" },
+  run = function(ctx, args) H.send_key(ctx, args.key); return true end,
+}
+local function bind_key(chord, key)
+  rex.bind(chord, "pane_send_key", { key = key })
+  rex.bind(chord, "pane.send_key", { key = key })
+end
+
 ------------------------------------------------------------------------------
 -- Ghostty: shared keybinds (ghostty.conf)
 ------------------------------------------------------------------------------
 rex.bind("shift+insert", "pane.paste")                              -- :10
-rex.bind("ctrl+backspace", "pane.send_key", { key = "ctrl+w" })     -- :19 text:\x17
+bind_key("ctrl+backspace", "ctrl+w")     -- :19 text:\x17
 -- :13-16 ctrl++ / ctrl+0 unbind: Rex binds neither, so they already reach the
 -- terminal. ctrl+- and ctrl+= split below.
 
@@ -68,23 +83,23 @@ rex.bind("ctrl+pagedown", "client.tab.next")
 -- Ghostty: macOS keybinds (ghostty.mac.conf)
 ------------------------------------------------------------------------------
 -- cmd+. sends alt+. (shell last-argument); replaces Rex's Toggle Activity
-rex.bind("cmd+.", "pane.send_key", { key = "alt+." })
+bind_key("cmd+.", "alt+.")
 
 -- cmd+f10 / shift+cmd+f10 send alt+F10 / alt+shift+F10 (tmux next/prev window)
-rex.bind("cmd+f10", "pane.send_key", { key = "alt+f10" })
-rex.bind("shift+cmd+f10", "pane.send_key", { key = "alt+shift+f10" })
+bind_key("cmd+f10", "alt+f10")
+bind_key("shift+cmd+f10", "alt+shift+f10")
 
 -- cmd+shift+[ / ] sent alt+{ / alt+}, which herdr used for previous/next tab
 rex.bind("shift+cmd+[", "client.tab.previous")
 rex.bind("shift+cmd+]", "client.tab.next")
 
 -- Real alt+arrows, not esc+b/f
-rex.bind("alt+left", "pane.send_key", { key = "alt+left" })
-rex.bind("alt+right", "pane.send_key", { key = "alt+right" })
+bind_key("alt+left", "alt+left")
+bind_key("alt+right", "alt+right")
 
 -- cmd+left/right as Home/End
-rex.bind("cmd+left", "pane.send_key", { key = "home" })
-rex.bind("cmd+right", "pane.send_key", { key = "end" })
+bind_key("cmd+left", "home")
+bind_key("cmd+right", "end")
 
 -- Font size on alt
 rex.bind("alt+=", "client.font.increase")
@@ -174,7 +189,7 @@ rex.action{
 rex.bind("cmd+shift+s", "pane_screenshot")
 
 -- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
-rex.bind("alt+shift+l", "pane.send_key", { key = "alt+l" })
+bind_key("alt+shift+l", "alt+l")
 
 -- Create splits. In rootshell the server splits, to keep the directory (H.split).
 rex.action{
@@ -265,6 +280,21 @@ local function path_from_pwd(url)
   if type(url) ~= "string" or url == "" then return nil end
   local path = url:match("^file://[^/]*(/.*)$") or url
   return (path:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+
+--- Press `key` ("alt+left") in the pane; the server encodes it for the program.
+function H.send_key(ctx, key)
+  local mods, name = key:match("^(.*)%+([^+]+)$")
+  name = name or key
+  local char = #name == 1 and name or nil
+  if mods == "alt" and char then -- rootplex's encoder drops this alt
+    return term_call(ctx.block_id, "write", { data = "\27" .. char })
+  end
+  local physical = ({ left = "arrow_left", right = "arrow_right" })[name]
+    or (char and char:match("%a") and "key_" .. char) or name
+  local event = { action = "press", key = physical, mods = mods, unshifted_codepoint = char and char:byte() }
+  assert(rex.call("block.event", { session_id = ctx.session_id, block_id = ctx.block_id,
+    event = { type = "key", payload = event } }))
 end
 
 --- Where the pane is working: what its shell reported, else its process's.

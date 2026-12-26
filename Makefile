@@ -76,4 +76,5 @@ test-rex:
 	./test-rex-pane-yank.sh
 	./test-rex-nav-history.sh
 	./test-rex-split-cwd.sh
+	./test-rex-send-key.sh
 	@if [ -n "$(ROOTPLEX)" ]; then ./test-rex-on-rootplex.sh "$(ROOTPLEX)"; else echo "skipping rootplex: set ROOTPLEX=path/to/rootplex"; fi
