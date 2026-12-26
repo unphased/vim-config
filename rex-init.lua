@@ -176,13 +176,22 @@ rex.bind("cmd+shift+s", "pane_screenshot")
 -- shift+alt+l passes alt+l through to the program (alt+l itself resizes)
 rex.bind("alt+shift+l", "pane.send_key", { key = "alt+l" })
 
--- Create splits
-rex.bind("ctrl+alt+shift+h", "pane.split", { direction = "left" })
-rex.bind("ctrl+alt+shift+j", "pane.split", { direction = "down" })
-rex.bind("ctrl+alt+shift+k", "pane.split", { direction = "up" })
-rex.bind("ctrl+alt+shift+l", "pane.split", { direction = "right" })
+-- Create splits. In rootshell the server splits, to keep the directory (H.split).
+rex.action{
+  name = "pane_split",
+  title = "Split Pane Here",
+  description = "Split the pane right, left, down, up or along its longer side (auto), in the same directory.",
+  category = "Pane",
+  keywords = "split cwd directory",
+  args = { direction = "string?" },
+  run = function(ctx, args) return H.split(ctx, args.direction or "auto") end,
+}
+rex.bind("ctrl+alt+shift+h", "pane_split", { direction = "left" })
+rex.bind("ctrl+alt+shift+j", "pane_split", { direction = "down" })
+rex.bind("ctrl+alt+shift+k", "pane_split", { direction = "up" })
+rex.bind("ctrl+alt+shift+l", "pane_split", { direction = "right" })
 -- Rex for Mac ships cmd+enter itself; bound here so rootshell gets it too.
-rex.bind("cmd+enter", "pane.split.auto")
+rex.bind("cmd+enter", "pane_split", { direction = "auto" })
 rex.bind("ctrl+alt+enter", "pane.zoom")  -- plain full zoom
 
 -- global:cmd+shift+b toggle_quick_terminal
@@ -197,8 +206,8 @@ rex.bind("alt+m", "pane.zoom")
 rex.bind("alt+shift+m", "pane_popout")
 -- ctrl+m zoom (herdr, for iPad keyboards) dropped: cmd+m covers it on the Mac.
 
-rex.bind("ctrl+-", "pane.split", { direction = "down" })
-rex.bind("ctrl+=", "pane.split", { direction = "right" })  -- not ctrl+\: that is SIGQUIT
+rex.bind("ctrl+-", "pane_split", { direction = "down" })
+rex.bind("ctrl+=", "pane_split", { direction = "right" })  -- not ctrl+\: that is SIGQUIT
 
 -- pane-navigator previous/next tab
 rex.bind("alt+shift+[", "client.tab.previous")
@@ -258,6 +267,41 @@ local function path_from_pwd(url)
   return (path:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
 end
 
+--- Where the pane is working: what its shell reported, else its process's.
+function H.cwd(id)
+  local cwd = path_from_pwd((term_call(id, "pwd") or {}).pwd)
+  if cwd then return cwd end
+  local p = term_call(id, "process") or {}
+  return (p.foreground or {}).cwd or (p.child or {}).cwd
+end
+
+--- Whether the pane is wider than tall, measured in pixels.
+function H.wide(id)
+  local s = term_call(id, "size") or {}
+  return (s.columns or 0) * (s.cell_width_px or 1) >= (s.rows or 0) * (s.cell_height_px or 2)
+end
+
+--- Split the pane in its own directory. rootshell 1.0.22 loses the directory:
+--- it asks for the process's, which macOS hides for `login`, and its terminal
+--- ignores a shell's report (OSC 7) that names another Mac. The server has it.
+function H.split(ctx, direction)
+  local id = ctx.block_id
+  local cwd = id and H.cwd(id)
+  local app = ctx.client_id and ((rex.call("client.inspect", { client_id = ctx.client_id }) or {}).client or {}).info
+  if not cwd or (app and app.name == "Rex") then
+    return rex.client.queue("pane.split", { direction = direction })
+  end
+  if direction == "auto" then direction = H.wide(id) and "right" or "down" end
+  return rex.session.new_split{
+    session_id = ctx.session_id,
+    anchor_id = id,
+    direction = (direction == "right" or direction == "left") and "horizontal" or "vertical",
+    side = (direction == "right" or direction == "down") and "after" or "before",
+    focus = true,
+    layout = rex.layout.block{ flavor = TERMINAL .. ".shell", options = { cwd = cwd } },
+  }
+end
+
 -- AGENT:KIND:VALUE for agent-history, from the record Rex would resume.
 local function session_selector(block_id)
   local res = term_call(block_id, "program_resume_records")
@@ -289,14 +333,7 @@ rex.action{
   keywords = "agent history aghist sessions claude codex pi herdr",
   run = function(ctx)
     local id = ctx.block_id
-    local cwd = path_from_pwd((term_call(id, "pwd") or {}).pwd)
-    if not cwd then
-      local p = term_call(id, "process") or {}
-      cwd = (p.foreground or {}).cwd or (p.child or {}).cwd
-    end
-    -- Split along the pane's longer side, measured in pixels.
-    local s = term_call(id, "size") or {}
-    local wide = (s.columns or 0) * (s.cell_width_px or 1) >= (s.rows or 0) * (s.cell_height_px or 2)
+    local cwd, wide = H.cwd(id), H.wide(id)
     local cmd = { H.home() .. "/util/agent-history" }
     local selector = session_selector(id)
     if selector then
