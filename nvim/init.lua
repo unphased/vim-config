@@ -180,6 +180,9 @@ vim.keymap.set('c', "<M-BS>", '<C-W>', {noremap = true})
 -- note, cmd+left and right i have mapped to home and end at the terminal level usually
 vim.keymap.set({'i', 'n'}, '<M-Left>', '<C-Left>')
 vim.keymap.set({'i', 'n'}, '<M-Right>', '<C-Right>')
+-- rootshell sends alt+left/right as alt+b/f. Insert-mode <M-b> is taken (selects the word, below).
+vim.keymap.set('n', '<M-b>', '<C-Left>')
+vim.keymap.set({'i', 'n'}, '<M-f>', '<C-Right>')
 
 vim.keymap.set("n", "<leader>w", ":set wrap!<cr>")
 
