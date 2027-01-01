@@ -161,6 +161,7 @@ end
 -- rule rootplex won't resume a session that has it. The file argument is kept.
 if rootplex then
   rootplex.set("resume.trust.claude.flags.--append-system-prompt-file", { "keep", values = 1 })
+  rootplex.set("resume.trust.agy.detect", true) -- agy does not report its session
 end
 
 -- cmd+m is the native full zoom; cmd+shift+m pops out instead: the pane floats
