@@ -38,8 +38,7 @@
                                     {
                                         "bundle_identifiers": [
                                             "^com\\.superlogical\\.rex$",
-                                            "^com\\.kk2\\.rootshell$",
-                                            "^dev\\.unphased\\.rootshell$"
+                                            "^com\\.kk2\\.rootshell$"
                                         ],
                                         "type": "frontmost_application_if"
                                     }
@@ -67,8 +66,7 @@
                                     {
                                         "bundle_identifiers": [
                                             "^com\\.superlogical\\.rex$",
-                                            "^com\\.kk2\\.rootshell$",
-                                            "^dev\\.unphased\\.rootshell$"
+                                            "^com\\.kk2\\.rootshell$"
                                         ],
                                         "type": "frontmost_application_if"
                                     }
