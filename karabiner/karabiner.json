@@ -31,13 +31,15 @@
                         ]
                     },
                     {
-                        "description": "Rex: mouse back/forward buttons walk the navigate back/forward stack (ctrl+tab / ctrl+shift+tab)",
+                        "description": "Rex and rootshell: mouse back/forward buttons walk the navigate back/forward stack (ctrl+tab / ctrl+shift+tab)",
                         "manipulators": [
                             {
                                 "conditions": [
                                     {
                                         "bundle_identifiers": [
-                                            "^com\\.superlogical\\.rex$"
+                                            "^com\\.superlogical\\.rex$",
+                                            "^com\\.kk2\\.rootshell$",
+                                            "^dev\\.unphased\\.rootshell$"
                                         ],
                                         "type": "frontmost_application_if"
                                     }
@@ -64,7 +66,9 @@
                                 "conditions": [
                                     {
                                         "bundle_identifiers": [
-                                            "^com\\.superlogical\\.rex$"
+                                            "^com\\.superlogical\\.rex$",
+                                            "^com\\.kk2\\.rootshell$",
+                                            "^dev\\.unphased\\.rootshell$"
                                         ],
                                         "type": "frontmost_application_if"
                                     }
